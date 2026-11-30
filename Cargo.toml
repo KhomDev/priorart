@@ -2,7 +2,7 @@
 name = "priorart"
 version = "0.2.3"
 edition = "2021"
-description = "Offline, deterministic prior-art dossiers for smart-contract audit findings: has this been found, is it excluded, and can it be paid?"
+description = "Prior-art dossiers for smart-contract audit findings: has this been found, is it excluded, and can it be paid? Local and deterministic except priorart fetch, the one command that uses the network."
 license = "MIT"
 repository = "https://github.com/KhomDev/priorart"
 homepage = "https://github.com/KhomDev/priorart"

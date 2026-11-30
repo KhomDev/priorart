@@ -5,8 +5,8 @@
 **Has this finding been found before, is it excluded, and can it be paid?**
 ![priorart demo](docs/assets/priorart-demo.gif)
 priorart answers those three questions with quoted evidence and page numbers,
-and never with a verdict. It is offline and deterministic: everything it reads
-is a file you already saved.
+and never with a verdict. Every command except `priorart fetch` reads a file
+you already saved. `priorart fetch` is the one command that opens a socket.
 
 ```text
 priorart check finding.md --dossier example-lend.dossier

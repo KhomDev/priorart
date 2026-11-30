@@ -21,7 +21,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 #[command(
     name = "priorart",
     version,
-    about = "Offline prior-art dossiers for audit findings: has this been found, is it excluded, can it be paid?",
+    about = "Prior-art dossiers for audit findings: has this been found, is it excluded, can it be paid? priorart fetch is the one command that uses the network.",
     long_about = "priorart answers three questions about a finding with quoted evidence and page\n\
                   numbers, never with a verdict:\n\n\
                   1. Has this been found?  ranked prior items sharing at least two strong code\n\

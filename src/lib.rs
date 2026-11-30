@@ -1,4 +1,5 @@
-//! priorart - offline, deterministic prior-art dossiers for audit findings.
+//! priorart - deterministic prior-art dossiers for audit findings.
+//! `priorart fetch` is the one command that opens a socket.
 //!
 //! The tool answers three questions with quoted evidence and page numbers, and
 //! never with a verdict:
