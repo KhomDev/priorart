@@ -1,5 +1,7 @@
 # priorart
 
+[![KhomDev/priorart MCP server](https://glama.ai/mcp/servers/KhomDev/priorart/badges/score.svg)](https://glama.ai/mcp/servers/KhomDev/priorart)
+
 **Has this finding been found before, is it excluded, and can it be paid?**
 ![priorart demo](docs/assets/priorart-demo.gif)
 priorart answers those three questions with quoted evidence and page numbers,
