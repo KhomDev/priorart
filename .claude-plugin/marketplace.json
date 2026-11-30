@@ -4,7 +4,7 @@
     "name": "KhomDev"
   },
   "metadata": {
-    "description": "Claude Code plugin for priorart, the offline prior-art, exclusion and payability check for audit findings."
+    "description": "Claude Code plugin for priorart, the prior-art, exclusion and payability check for audit findings. The plugin does not run priorart fetch."
   },
   "plugins": [
     {

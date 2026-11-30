@@ -2,9 +2,10 @@
 
 ## What counts as a security issue here
 
-priorart is an **offline, deterministic, evidence-only tool**. It ships no
-program data, makes no network calls and stores nothing. That rules out most of
-the usual categories and leaves three that matter.
+priorart is a **deterministic, evidence-only tool**. It ships no program data
+and stores nothing. No command except `priorart fetch` opens a socket;
+`priorart fetch` performs one HTTPS GET for each URL you name. That still
+rules out most of the usual categories and leaves three that matter.
 
 ### 1. A tracked file discloses a target
 
