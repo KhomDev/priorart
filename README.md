@@ -330,7 +330,8 @@ the gates into a failing job. Inputs, outputs and runners: [docs/action.md](docs
   with:
     finding: findings/reentrancy.md
     program: program/
-```n
+```
+
 ## MCP server and skill
 
 `priorart-mcp` ships in the same crate: an MCP server over stdio whose eleven
