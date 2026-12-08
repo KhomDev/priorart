@@ -71,3 +71,6 @@ Thumbs.db
 # --- cargo-fuzz (see .github/workflows/fuzz.yml) ----------------------------
 fuzz/artifacts/
 fuzz/coverage/
+
+# Extra cargo target dirs (e.g. CARGO_TARGET_DIR=target-gnu for a second toolchain)
+target-*/
