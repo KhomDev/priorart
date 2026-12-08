@@ -5,8 +5,10 @@
 **Has this finding been found before, is it excluded, and can it be paid?**
 ![priorart demo](docs/assets/priorart-demo.gif)
 priorart answers those three questions with quoted evidence and page numbers,
-and never with a verdict. Every command except `priorart fetch` reads a file
-you already saved. `priorart fetch` is the one command that opens a socket.
+and never with a verdict. It is deterministic, and every command except
+`priorart fetch` reads only files you already saved. `fetch` downloads the
+HTTPS URLs you name, one GET each; it is on by default, and the MCP server does
+not offer it ([docs/no-network.md](docs/no-network.md)).
 
 ```text
 priorart check finding.md --dossier example-lend.dossier

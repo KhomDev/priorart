@@ -3,9 +3,9 @@
 ## What counts as a security issue here
 
 priorart is a **deterministic, evidence-only tool**. It ships no program data
-and stores nothing. No command except `priorart fetch` opens a socket;
-`priorart fetch` performs one HTTPS GET for each URL you name. That still
-rules out most of the usual categories and leaves three that matter.
+and stores nothing. Only `priorart fetch` makes network calls: the HTTPS URLs
+you name, one GET each ([docs/no-network.md](docs/no-network.md)). That rules out most of
+the usual categories and leaves three that matter.
 
 ### 1. A tracked file discloses a target
 
