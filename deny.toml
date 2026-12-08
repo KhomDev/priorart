@@ -17,19 +17,12 @@ targets = [
 
 [advisories]
 version = 2
-ignore = [
-    # RUSTSEC-2024-0436: `paste` is unmaintained (archived, no known
-    # vulnerability). It is transitive through solar-parse 0.2.0; solar has no
-    # release without it. Listed with its reason so the exception is visible;
-    # remove it when solar drops the dependency.
-    { id = "RUSTSEC-2024-0436", reason = "transitive through solar-parse 0.2.0; unmaintained, no known vulnerability, no upstream fix" },
-    # RUSTSEC-2026-0387: timing variability in crypto-bigint 0.5.5 on secret
-    # integers, transitive through solar -> alloy -> k256 -> elliptic-curve;
-    # the parent requires ^0.5, so the patched 0.7 is not selectable. priorart
-    # performs no secret-key operation, so the affected paths are unreachable
-    # with secret material. Also recorded in .cargo/audit.toml.
-    { id = "RUSTSEC-2026-0387", reason = "transitive k256/elliptic-curve requires crypto-bigint ^0.5; priorart performs no secret-key operation" },
-]
+# No exceptions. RUSTSEC-2024-0436 (paste, unmaintained) and RUSTSEC-2026-0387
+# (crypto-bigint 0.5) used to be listed here; cargo-deny 0.22 reports both as
+# "advisory was not encountered" for the targets above (crypto-bigint is in
+# Cargo.lock but not in the resolved graph), so the entries were stale.
+# cargo-audit reads the whole lockfile, so .cargo/audit.toml keeps its entry.
+ignore = []
 # Deny on any advisory with a known fix. An advisory with no fix is reported but
 # does not block, because blocking on it would mean blocking on upstream.
 yanked = "deny"
