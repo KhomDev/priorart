@@ -1266,4 +1266,119 @@ mod tests {
             after.iter().map(|r| r.index).collect::<Vec<_>>()
         );
     }
+
+    // ------------------------------------------------ exact quote windows
+    //
+    // The tests below pin the window arithmetic in evidence_quote exactly
+    // (start, end and both ellipses), so an off-by-one or a dropped boundary
+    // walk changes the output. They were added for the cargo-mutants
+    // survivors listed in docs/test-quality.md.
+
+    fn window(text: &str, from: usize, to: usize) -> String {
+        let chars: Vec<char> = text.chars().collect();
+        let mut out = String::new();
+        if from > 0 {
+            out.push('\u{2026}');
+        }
+        out.extend(&chars[from..to]);
+        if to < chars.len() {
+            out.push('\u{2026}');
+        }
+        out
+    }
+
+    #[test]
+    fn a_long_sentence_window_walks_to_the_word_boundaries_on_both_sides() {
+        // 40 eleven-char units "abcdefghij " put the identifier at char 440;
+        // the suffix units " klmnopqrst" start at 461.
+        let text = format!(
+            "{}FeeAccountingMismatch{}",
+            "abcdefghij ".repeat(40),
+            " klmnopqrst".repeat(40)
+        );
+        // from = 440 - 120 = 320 lands one char into a word (chars[319] is
+        // the 'a' that starts unit 29), so it walks back to 319.
+        // to = 440 + 200 = 640 lands on the 'm' of a suffix unit and walks
+        // forward to the next space at 461 + 17 * 11 = 648.
+        let quote = evidence_quote(&text);
+        assert_eq!(quote, window(&text, 319, 648));
+        assert_eq!(quote.chars().count(), 331);
+        assert!(
+            quote.starts_with("\u{2026}abcdefghij abcdefghij"),
+            "{quote}"
+        );
+        assert!(quote.ends_with("klmnopqrst\u{2026}"), "{quote}");
+    }
+
+    #[test]
+    fn a_window_in_an_unbroken_run_stops_at_the_walk_limits() {
+        // 400 x, space, identifier at 401..422, space, 400 y. No whitespace
+        // near either edge, so the walks stop at their limits: back 20 chars
+        // from 281 to 261, forward 18 chars from 601 to 619.
+        let text = format!(
+            "{} FeeAccountingMismatch {}",
+            "x".repeat(400),
+            "y".repeat(400)
+        );
+        let quote = evidence_quote(&text);
+        assert_eq!(quote, window(&text, 261, 619));
+        assert_eq!(quote.chars().count(), 360);
+    }
+
+    #[test]
+    fn a_window_that_reaches_the_start_has_no_leading_ellipsis() {
+        // The identifier is at char 5, so the window starts at 0 and the
+        // quote starts with the text itself. 5 + 200 = 205 is the 'm' of the
+        // unit starting at 26 + 16 * 11 = 202; the next space is at 213.
+        let text = format!("Lead FeeAccountingMismatch{}", " klmnopqrst".repeat(40));
+        let quote = evidence_quote(&text);
+        assert_eq!(quote, window(&text, 0, 213));
+        assert!(quote.starts_with("Lead FeeAccountingMismatch"), "{quote}");
+        assert!(quote.ends_with('\u{2026}'), "{quote}");
+    }
+
+    #[test]
+    fn a_window_that_reaches_the_end_has_no_trailing_ellipsis() {
+        // 467 chars; the window end 640 is clamped to 467.
+        let text = format!("{}FeeAccountingMismatch tail.", "abcdefghij ".repeat(40));
+        let quote = evidence_quote(&text);
+        assert_eq!(quote, window(&text, 319, 467));
+        assert!(quote.ends_with("FeeAccountingMismatch tail."), "{quote}");
+    }
+
+    #[test]
+    fn without_an_identifier_the_first_sentence_of_twenty_chars_is_quoted() {
+        assert_eq!(
+            evidence_quote("Short one. This sentence has no identifiers at all."),
+            "This sentence has no identifiers at all."
+        );
+    }
+
+    #[test]
+    fn sentences_split_after_terminators_and_keep_dotted_identifiers() {
+        assert_eq!(
+            sentences("A b. C d! E f? G"),
+            vec!["A b.", "C d!", "E f?", "G"]
+        );
+        assert_eq!(
+            sentences("Call Vault.withdraw now. Then stop."),
+            vec!["Call Vault.withdraw now.", "Then stop."]
+        );
+        assert_eq!(sentences("Ends here."), vec!["Ends here."]);
+        assert!(sentences("   ").is_empty());
+    }
+
+    #[test]
+    fn a_double_star_without_a_slash_matches_across_directories() {
+        // `**` not followed by `/` is `.*`, and matching continues with the
+        // character after it.
+        assert!(glob_match("/**x", "/a/bx"));
+        assert!(glob_match("ab/**x", "ab/c/dx"));
+        assert!(!glob_match("ab/**x", "ab/cy"));
+        // A single `*` stays inside one directory and does not swallow the
+        // character after it.
+        assert!(glob_match("src/*.sol", "src/Vault.sol"));
+        assert!(!glob_match("src/*.sol", "src/a/Vault.sol"));
+        assert!(!glob_match("src/*.sol", "src/Vault.rs"));
+    }
 }
