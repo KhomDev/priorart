@@ -19,6 +19,11 @@ updates:
       cargo:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      # solar-parse is pinned (=0.2.0). 0.3.x requires rustc 1.100 and the MSRV
+      # is 1.95 (PR #53). Lift this when the MSRV moves to 1.100 or later.
+      - dependency-name: "solar-parse"
+        versions: [">=0.3"]
 
   # GitHub Actions used by ci.yml and release.yml.
   - package-ecosystem: github-actions
