@@ -37,6 +37,31 @@ appears here only if it came from a command that can be re-run.
   rendering are pure functions with 32 unit tests (`test_judging_sheet.py`), run by a new CI job `eval-python`. Eval
   tooling only: no change to the binary, the ranker or any committed result.
 
+### Changed
+
+- Wording: README, SECURITY.md, the crate description and the library doc no
+  longer call priorart offline. Every command except `priorart fetch` reads
+  saved files; `fetch` is the one command that uses the network.
+- Issue templates link priorart's own `docs/limitations.md` and `SECURITY.md`
+  (the old viability-gate calibration link was a 404).
+- Weekly mutation testing runs in eight shards (`mutants.yml`); the single
+  180-minute job could not finish 1115 mutants.
+- Dependabot ignores `solar-parse >= 0.3`, which needs rustc 1.100 (MSRV 1.95).
+
+### Fixed
+
+- `Cargo.lock`: `pin-project-lite` 0.2.18 (yanked) -> 0.2.19 and `serde_json`
+  1.0.154 -> 1.0.157 (RUSTSEC-2026-0649, -0650, -0659). `cargo deny check`
+  passes; two stale advisory exceptions are removed from `deny.toml`.
+- README: the GitHub Action example's closing fence read ```` ```n ````.
+
+### Tests
+
+- Unit tests pin `evidence_quote` windows (both word-boundary walks, the walk
+  limits, both ellipses, the no-identifier fallback), `sentences` and
+  `glob_match` (`**` without `/`, single `*`). cargo-mutants scoped to those
+  three functions: 0 missed (the remaining timeouts are loops that never end).
+
 ## [0.2.3] - 2026-11-27
 
 The P2 work (opt-in `fetch`, code anchors, structural candidates, the ranker
