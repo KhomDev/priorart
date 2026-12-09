@@ -51,6 +51,17 @@ is a test to write, not a failed build. The numbers above remain the
 2026-11-19 measurement on commit `66d0ec8` until a scheduled run on the release
 commit completes and is recorded here.
 
+Since 2026-12-08 the weekly set (1115 mutants on `70428d5`, up from 571) is
+split into eight shards (`--shard k/8`, `-j 3`, 240 minutes each), because a
+single 180-minute job could not finish it: the 2026-12-07 run was cancelled at
+the job timeout and the 2026-11-30 run lost its runner after 82 minutes. Each
+shard uploads `mutants-out-shard-<k>`.
+
+The 2026-11-30 run listed survivors in `src/match/mod.rs` `evidence_quote`,
+`sentences` and `glob_match` (window boundaries, ellipses, the sentence start
+after a terminator, `**` not followed by `/`). Unit tests in
+`src/match/mod.rs` now pin those outputs exactly.
+
 ## The ten most important surviving mutants
 
 Line numbers are for commit `66d0ec8`.
