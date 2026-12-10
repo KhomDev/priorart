@@ -6,7 +6,7 @@ release's `SHA256SUMS`, and runs offline after that: `check` and `build` open no
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: KhomDev/priorart@v0.2.3
+- uses: KhomDev/priorart@v0.2.4
   with:
     finding: findings/reentrancy.md
     program: program/            # saved program pages; the action runs `priorart build` first

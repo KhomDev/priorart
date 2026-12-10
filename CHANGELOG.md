@@ -13,6 +13,14 @@ appears here only if it came from a command that can be re-run.
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-10
+
+Maintenance release. The binary behaves as in 0.2.3: the `check` matcher
+is unchanged and still ships retrieval-only. It moves the lockfile off a
+yanked crate and three RUSTSEC advisories, and corrects the crates.io
+README and description, which called priorart offline although
+`priorart fetch` uses the network.
+
 ### Added
 
 - Claude Code plugin (`plugin/`, marketplace in `.claude-plugin/`): the priorart
@@ -1168,7 +1176,8 @@ The tree itself is unchanged except for the two fixes recorded here.
 - The rule catalog and gate definitions as data, embedded in the binary.
 - The fixture suite: one positive and one negative case per anti-pattern.
 
-[Unreleased]: https://github.com/KhomDev/priorart/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/KhomDev/priorart/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/KhomDev/priorart/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/KhomDev/priorart/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/KhomDev/priorart/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/KhomDev/priorart/compare/v0.2.0...v0.2.1

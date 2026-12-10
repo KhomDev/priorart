@@ -13,4 +13,4 @@ or, if they do not have cargo-binstall:
 
     cargo install --locked priorart
 
-Then `priorart --version` should report 0.2.3 or later.
+Then `priorart --version` should report 0.2.4 or later.

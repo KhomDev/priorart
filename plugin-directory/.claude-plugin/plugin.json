@@ -1,6 +1,6 @@
 {
   "name": "priorart",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Check an audit or bug-bounty finding against saved prior audits, known issues and scope before submitting. This Directory build does not run the CLI: it shows the commands to run yourself.",
   "author": {
     "name": "KhomDev"

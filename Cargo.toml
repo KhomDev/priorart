@@ -1,6 +1,6 @@
 [package]
 name = "priorart"
-version = "0.2.3"
+version = "0.2.4"
 edition = "2021"
 description = "Deterministic prior-art dossiers for smart-contract audit findings: has this been found, is it excluded, and can it be paid? Reads saved files; priorart fetch is the one command that uses the network."
 license = "MIT"
