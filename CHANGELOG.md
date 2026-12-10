@@ -58,6 +58,8 @@ README and description, which called priorart offline although
 
 ### Fixed
 
+- `Cargo.lock`: `serde`, `serde_core` and `serde_derive` 1.0.229 (yanked) ->
+  1.0.230.
 - `Cargo.lock`: `pin-project-lite` 0.2.18 (yanked) -> 0.2.19 and `serde_json`
   1.0.154 -> 1.0.157 (RUSTSEC-2026-0649, -0650, -0659). `cargo deny check`
   passes; two stale advisory exceptions are removed from `deny.toml`.
