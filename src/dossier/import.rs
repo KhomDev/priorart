@@ -2234,4 +2234,57 @@ mod tests {
             vec!["first line wrapped line".to_string(), "second".to_string()]
         );
     }
+
+    #[test]
+    fn build_limits_are_the_documented_sizes() {
+        assert_eq!(MAX_INPUT_BYTES, 67_108_864);
+        assert_eq!(MAX_TOTAL_BYTES, 536_870_912);
+    }
+
+    #[test]
+    fn an_audit_only_folder_says_the_gates_have_nothing_to_quote() {
+        let dir = scratch("audit-only");
+        fs::create_dir_all(dir.join("audits")).unwrap();
+        fs::write(
+            dir.join("audits/report.md"),
+            "# Report\n\n## H-01 settle_rebate rounds down\n\nThe settle_rebate helper rounds down.\n",
+        )
+        .unwrap();
+        let imported = read_program_dir(&dir, Some("unit")).expect("an audit-only folder builds");
+        assert!(
+            imported
+                .notes
+                .iter()
+                .any(|n| n.contains("nothing to quote")),
+            "{:?}",
+            imported.notes
+        );
+        fs::write(
+            dir.join("known-issues.md"),
+            "- The settle_rebate rounding is known.\n",
+        )
+        .unwrap();
+        let with_page = read_program_dir(&dir, Some("unit")).expect("builds");
+        assert!(
+            !with_page
+                .notes
+                .iter()
+                .any(|n| n.contains("nothing to quote")),
+            "{:?}",
+            with_page.notes
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_program_file_error_other_than_not_found_is_reported() {
+        let dir = scratch("not-a-dir");
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("plain-file");
+        fs::write(&file, "x").unwrap();
+        let mut notes = Vec::new();
+        // file/program.yaml fails with "not a directory", not "not found".
+        assert!(read_program_file(&file, &mut notes).is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
