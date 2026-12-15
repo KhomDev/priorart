@@ -40,16 +40,17 @@ duplicates (seeded per-corpus sample, `p3-a1:<corpus>`).
 | a shared identifier is in body prose | 15/45 = 33.3% [21.4-47.9] | 27/45 = 60.0% [45.5-73.0] |
 | exactly two shared identifiers (the minimum) | 14/45 = 31.1% [19.5-45.7] | 3/45 = 6.7% [2.3-17.9] |
 
-Per corpus (counts; most cells are n < 5 or close to it):
+Per corpus (counts; most cells are n < 5 or close to it). C1-C6 are the corpora
+in the order of CORPORA in fa_features.py; the JSON keeps the directory ids:
 
 | corpus | FA | TD | FA title | TD title | FA two shared | TD two shared |
 |---|---:|---:|---|---|---|---|
-| default | 15 | 15 | 0/15 | 0/15 | 7/15 | 2/15 |
-| maia-c4 | 8 | 8 | 1/8 | 6/8 | 2/8 | 0/8 |
-| panoptic-c4 | 6 | 6 | 2/6 | 2/6 | 1/6 | 0/6 |
-| party-c4 | 3 | 3 | 1/3 | 2/3 | 1/3 | 0/3 |
-| wildcat-c4 | 4 | 4 | 0/4 | 1/4 | 0/4 | 1/4 |
-| pooltogether | 9 | 9 | 0/9 | 0/9 | 3/9 | 0/9 |
+| C1 | 15 | 15 | 0/15 | 0/15 | 7/15 | 2/15 |
+| C2 | 8 | 8 | 1/8 | 6/8 | 2/8 | 0/8 |
+| C3 | 6 | 6 | 2/6 | 2/6 | 1/6 | 0/6 |
+| C4 | 3 | 3 | 1/3 | 2/3 | 1/3 | 0/3 |
+| C5 | 4 | 4 | 0/4 | 1/4 | 0/4 | 1/4 |
+| C6 | 9 | 9 | 0/9 | 0/9 | 3/9 | 0/9 |
 
 ## What separates them (counts, not adjectives)
 
@@ -87,7 +88,7 @@ Per-corpus counts are printed by `a2_predict.py`. Predictions written before
 any DEV run of these rules:
 
 - **D1** cuts in-sample false alarms by at most a third (31/45 kept), most on
-  the default corpus (8/15 kept), with a small rank-1 recall cost (42/45). Best
+  C1 (8/15 kept), with a small rank-1 recall cost (42/45). Best
   ratio of the three; the first one to try on DEV.
 - **D2** cuts the most false alarms (18/45 kept) but drops 13/45 rank-1 true
   duplicates. Expect a recall loss in the same family as 0.3.0, smaller.
