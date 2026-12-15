@@ -92,7 +92,14 @@ runs:
             actual=$(shasum -a 256 < "$dir/$name.$ext" | awk '{print $1}')
           fi
           if [ "$expected" != "$actual" ]; then echo "::error::checksum mismatch for $name.$ext"; exit 2; fi
-          if [ "$ext" = zip ]; then unzip -q -o "$dir/$name.$ext" -d "$dir"; else tar -xzf "$dir/$name.$ext" -C "$dir"; fi
+          # The windows-latest image stopped shipping unzip in Git Bash (CI run
+          # 49219391557, exit 127). Fall back to 7z, then to PowerShell.
+          if [ "$ext" = zip ]; then
+            if command -v unzip >/dev/null 2>&1; then unzip -q -o "$dir/$name.$ext" -d "$dir"
+            elif command -v 7z >/dev/null 2>&1; then 7z x -y -bd -o"$dir" "$dir/$name.$ext" >/dev/null
+            else powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -Force -LiteralPath '$dir/$name.$ext' -DestinationPath '$dir'"
+            fi
+          else tar -xzf "$dir/$name.$ext" -C "$dir"; fi
           bin="$dir/$name/priorart"
           [ -f "$bin" ] || bin="$bin.exe"
         fi
