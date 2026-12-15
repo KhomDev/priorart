@@ -1279,4 +1279,20 @@ var secret = 'not page text';</SCRIPT><style>.x{color:red}</style>\
         push_heading_char(&mut out, 'b', &mut started);
         assert_eq!(out, "a b");
     }
+
+    #[test]
+    fn attr_value_survives_a_tag_cut_off_mid_attribute() {
+        // to_text only passes complete tags, but attr_value must not read past
+        // the end of whatever it is given.
+        assert_eq!(attr_value("<a   ", "href"), None);
+        assert_eq!(attr_value("<a href", "href"), None);
+        assert_eq!(attr_value("<a href   ", "href"), None);
+        assert_eq!(attr_value("<a href=   ", "href").as_deref(), Some(""));
+        assert_eq!(attr_value("<a href=x ", "href").as_deref(), Some("x"));
+        assert_eq!(attr_value("<a title=x  ", "href"), None);
+        assert_eq!(
+            attr_value("<a href=\"open", "href").as_deref(),
+            Some("open")
+        );
+    }
 }

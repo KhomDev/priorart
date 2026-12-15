@@ -1381,4 +1381,119 @@ mod tests {
         assert!(!glob_match("src/*.sol", "src/a/Vault.sol"));
         assert!(!glob_match("src/*.sol", "src/Vault.rs"));
     }
+
+    #[test]
+    fn every_severity_alias_parses() {
+        assert_eq!(Severity::parse("critical"), Some(Severity::Critical));
+        assert_eq!(Severity::parse(" Crit "), Some(Severity::Critical));
+        assert_eq!(
+            Severity::parse("informational"),
+            Some(Severity::Informational)
+        );
+        assert_eq!(Severity::parse("info"), Some(Severity::Informational));
+        assert_eq!(Severity::parse("none"), Some(Severity::Informational));
+        assert_eq!(Severity::parse("severe"), None);
+    }
+
+    #[test]
+    fn identifier_strength_and_trimming() {
+        let ticked = classify_ident("\u{60}fee_split\u{60}").expect("snake case is strong");
+        assert_eq!(ticked.original, "fee_split");
+        let wrapped = classify_ident("(fee_split),").expect("wrapped snake case is strong");
+        assert_eq!(wrapped.original, "fee_split");
+        // Four characters is below the floor even when strong; five is enough.
+        assert!(classify_ident("ab_c").is_none());
+        assert!(classify_ident("abc_d").is_some());
+    }
+
+    #[test]
+    fn ticked_candidates_split_on_every_separator() {
+        let found = candidates("\u{60}fee_split rate_cap,cap_floor(min_bound)\u{60}");
+        for part in ["fee_split", "rate_cap", "cap_floor", "min_bound"] {
+            assert!(
+                found.iter().any(|c| c == part),
+                "{part} missing from {found:?}"
+            );
+        }
+        assert!(
+            found.iter().all(|c| !c.contains(' ')
+                && !c.contains(',')
+                && !c.contains('(')
+                && !c.contains(')')),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn collapse_caps_at_exactly_220_characters() {
+        let at_cap = "a".repeat(220);
+        assert_eq!(collapse(&at_cap), at_cap);
+        let over = "b".repeat(221);
+        assert_eq!(collapse(&over), format!("{}\u{2026}", "b".repeat(220)));
+        let far_over = "c".repeat(230);
+        assert!(collapse(&far_over).ends_with('\u{2026}'));
+    }
+
+    #[test]
+    fn after_window_stops_at_sixteen_characters_and_at_clause_breaks() {
+        assert_eq!(
+            after_window("abcdefghijklmnopqrstuvwxyz", 0),
+            "abcdefghijklmnop"
+        );
+        // The window ends one character before the break (and before the end of
+        // the text): pinned as shipped; see the P3 gate packet.
+        assert_eq!(after_window("abcdef, not here", 0), "abcde");
+    }
+
+    #[test]
+    fn a_match_at_the_very_end_can_still_be_negated() {
+        let low = "the price is not stale";
+        assert!(negated_near(low, low.len(), low.len()));
+        assert!(!negated_near(low, low.len() + 1, low.len() + 1));
+    }
+
+    #[test]
+    fn a_negated_first_match_does_not_hide_a_later_plain_one() {
+        assert!(contains_unnegated("not stale, but stale", "stale"));
+        assert!(!contains_unnegated("never stale", "stale"));
+    }
+
+    #[test]
+    fn mentions_word_needs_three_characters_and_a_whole_word() {
+        assert!(mentions_word("the abc thing", "abc"));
+        assert!(!mentions_word("ab", "ab"));
+        assert!(!mentions_word("hello there", "world"));
+    }
+
+    #[test]
+    fn file_stem_refuses_short_and_wildcard_stems() {
+        assert_eq!(file_stem("src/LoanBook.sol"), Some("LoanBook"));
+        assert_eq!(file_stem("src/ab.sol"), None);
+        assert_eq!(file_stem("src/Loan*.sol"), None);
+    }
+
+    #[test]
+    fn a_symbol_in_three_of_twenty_relevant_items_is_still_specific() {
+        // 3 * 100 <= 20 * GENERIC_DF_PERCENT (400): rare_three_sym is specific.
+        let mut items = vec![item(
+            "item-0001",
+            "anchor_symbol and rare_three_sym and solo_one_sym appear.",
+        )];
+        for i in 1..3 {
+            items.push(item(
+                &format!("item-{:04}", i + 1),
+                "anchor_symbol and rare_three_sym appear.",
+            ));
+        }
+        for i in 3..20 {
+            items.push(item(
+                &format!("item-{:04}", i + 1),
+                "anchor_symbol appears alone.",
+            ));
+        }
+        let hits = rank(&items, "anchor_symbol, rare_three_sym, solo_one_sym", 5);
+        assert_eq!(hits.len(), 1, "{hits:?}");
+        assert_eq!(hits[0].index, 0);
+        assert_eq!(hits[0].specific_symbols, 2, "{hits:?}");
+    }
 }
