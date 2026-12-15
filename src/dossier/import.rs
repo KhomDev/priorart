@@ -2289,4 +2289,120 @@ mod tests {
         assert!(read_program_file(&file, &mut notes).is_err());
         let _ = fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn slug_collapses_runs_of_separators() {
+        assert_eq!(slug("a  b"), Some("a-b".into()));
+        assert_eq!(slug(" a"), Some("a".into()));
+    }
+
+    #[test]
+    fn small_helpers_answer_exactly() {
+        assert_eq!(mib(1_048_576), "1.0 MiB");
+        assert!(is_doc(Path::new("a.md")));
+        assert!(!is_doc(Path::new("a.png")));
+        assert!(starts_with_bytes(b"abc", 0, b"ab"));
+        assert!(!starts_with_bytes(b"abc", 0, b"x"));
+        assert!(!starts_with_bytes(b"ab", 1, b"bc"));
+        assert_eq!(excerpt("a  b\nc"), "a b c");
+    }
+
+    #[test]
+    fn heading_predicates() {
+        assert!(is_scope_heading("Assets in scope"));
+        assert!(!is_scope_heading("Out of scope"));
+        assert!(!is_scope_heading("Rewards"));
+        assert!(is_known_heading("Known issues"));
+        assert!(!is_known_heading("Rewards"));
+        assert!(is_issue_heading("## M-01 Fee rounding"));
+        assert!(is_issue_heading("Finding 1"));
+        assert!(is_issue_heading("Issue 3: stale price"));
+        assert!(!is_issue_heading("Rewards"));
+        assert!(!is_issue_heading("H-12a summary"));
+        assert_eq!(severity_only("Medium"), Some("Medium"));
+        assert_eq!(severity_only("### low:"), Some("Low"));
+        assert_eq!(severity_only("Lowest"), None);
+        assert!(is_markdown_section("## Title"));
+        assert!(!is_markdown_section("#Title"));
+        assert!(!is_markdown_section("#### Title"));
+        assert!(!is_markdown_section("plain"));
+    }
+
+    #[test]
+    fn bullet_lines() {
+        assert!(is_bullet_line("- a"));
+        assert!(is_bullet_line("  * a"));
+        assert!(is_bullet_line("\u{2022} a"));
+        assert!(!is_bullet_line("-a"));
+        assert!(!is_bullet_line("text"));
+    }
+
+    #[test]
+    fn reward_amount_lines_need_money_and_a_reward_word() {
+        for yes in [
+            "Reward: 500 DAI",
+            "- Max: $5,000",
+            "Min: $500",
+            "Flat: $1,000",
+            "Minimum $1,000, Maximum $5,000",
+            "up to 10,000 USD",
+        ] {
+            assert!(is_reward_amount_line(yes), "{yes}");
+        }
+        for no in [
+            "When a minimum of 2,000,000 USD of assets is at risk",
+            "Reward: see the table",
+            "Max: 5",
+        ] {
+            assert!(!is_reward_amount_line(no), "{no}");
+        }
+        assert!(has_currency_amount("500 dai"));
+        assert!(has_currency_amount("about 2 eth"));
+        assert!(has_currency_amount("up to 5"));
+        assert!(!has_currency_amount("five dai"));
+        assert!(!has_currency_amount("500 apples"));
+    }
+
+    #[test]
+    fn fetch_base_reads_the_final_url_of_that_page_only() {
+        let dir = scratch("fetch-base");
+        fs::create_dir_all(&dir).unwrap();
+        assert_eq!(fetch_base(&dir, "pages/001.html"), None);
+        fs::write(
+            dir.join("fetch.json"),
+            r#"{"pages":[{"path":"pages/001.html","final_url":"https://a.test/x"},{"path":"pages/002.html","final_url":"https://a.test/y"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            fetch_base(&dir, "pages/002.html").as_deref(),
+            Some("https://a.test/y")
+        );
+        assert_eq!(
+            fetch_base(&dir, "pages/001.html").as_deref(),
+            Some("https://a.test/x")
+        );
+        assert_eq!(fetch_base(&dir, "pages/003.html"), None);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn known_issues_yaml_reads_both_shapes_and_skips_empty_rows() {
+        let list = known_issues_yaml(
+            "- id: KI-1\n  summary: settle_rebate rounds down\n- id: KI-2\n  text: \"\"\n",
+            "src-0001",
+            "Known issues",
+        )
+        .unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].section.as_deref(), Some("KI-1"));
+        assert_eq!(list[0].kind, "known-issue");
+        let file = known_issues_yaml(
+            "known_issues:\n  - text: claim_rebate double counts\n",
+            "src-0001",
+            "Known issues",
+        )
+        .unwrap();
+        assert_eq!(file.len(), 1);
+        assert!(known_issues_yaml(": : :", "src-0001", "Known issues").is_none());
+    }
 }

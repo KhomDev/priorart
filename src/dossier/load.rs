@@ -146,3 +146,15 @@ pub fn discover_beside(finding: &Path) -> Result<Option<PathBuf>, String> {
         )),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_dossier_of_exactly_the_cap_is_accepted() {
+        let p = Path::new("x.dossier");
+        assert!(check_dossier_size(p, MAX_DOSSIER_BYTES).is_ok());
+        assert!(check_dossier_size(p, MAX_DOSSIER_BYTES + 1).is_err());
+    }
+}

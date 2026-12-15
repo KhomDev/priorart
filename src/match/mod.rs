@@ -1496,4 +1496,10 @@ mod tests {
         assert_eq!(hits[0].index, 0);
         assert_eq!(hits[0].specific_symbols, 2, "{hits:?}");
     }
+
+    #[test]
+    fn a_leading_without_does_not_look_before_the_clause() {
+        assert!(!contains_unnegated("without stale", "stale"));
+        assert!(contains_unnegated("stale. without", "stale"));
+    }
 }
