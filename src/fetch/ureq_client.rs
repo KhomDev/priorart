@@ -178,6 +178,89 @@ mod tests {
         s.parse().expect("test address parses")
     }
 
+    // F3: the cap that stops a huge response. The policy loop in the parent
+    // module refuses an oversized body it was *handed*; this is the layer that
+    // must stop reading one that is still arriving, so a hostile server cannot
+    // make `fetch` allocate past the cap.
+    #[test]
+    fn read_capped_accepts_exactly_the_cap() {
+        let mut body = std::io::Cursor::new(vec![b'x'; 4096]);
+        let got = read_capped(&mut body, 4096).expect("exactly the cap is fine");
+        assert_eq!(got.len(), 4096);
+    }
+
+    #[test]
+    fn read_capped_refuses_one_byte_over_and_saves_nothing() {
+        let mut body = std::io::Cursor::new(vec![b'x'; 4097]);
+        let err = read_capped(&mut body, 4096).expect_err("one byte over the cap must fail");
+        assert!(err.contains("exceeds 4096 bytes"), "{err}");
+        assert!(err.contains("saves nothing"), "{err}");
+    }
+
+    // A reader that never returns 0 is what a slowly-dripping hostile server
+    // looks like from here. It must be stopped by the cap, not read to the end.
+    struct Endless {
+        byte: u8,
+        served: usize,
+    }
+
+    impl Read for Endless {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            for slot in buf.iter_mut() {
+                *slot = self.byte;
+            }
+            self.served += buf.len();
+            Ok(buf.len())
+        }
+    }
+
+    #[test]
+    fn read_capped_stops_an_endless_body_rather_than_reading_it_all() {
+        let mut endless = Endless {
+            byte: b'a',
+            served: 0,
+        };
+        let err = read_capped(&mut endless, 32 * 1024).expect_err("an endless body must be capped");
+        assert!(err.contains("exceeds"), "{err}");
+        // Stopped close to the cap, not after draining an unbounded stream.
+        assert!(
+            endless.served <= 32 * 1024 + 8192,
+            "read {} bytes past a 32768 byte cap",
+            endless.served
+        );
+    }
+
+    // A read error mid-body must surface as an error, not a truncated page that
+    // then gets parsed as if it were whole.
+    struct FailsAfter {
+        remaining: usize,
+    }
+
+    impl Read for FailsAfter {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            if self.remaining == 0 {
+                return Err(io::Error::new(
+                    io::ErrorKind::ConnectionReset,
+                    "peer went away",
+                ));
+            }
+            let n = buf.len().min(self.remaining);
+            self.remaining -= n;
+            for slot in buf[..n].iter_mut() {
+                *slot = b'z';
+            }
+            Ok(n)
+        }
+    }
+
+    #[test]
+    fn read_capped_reports_a_mid_body_read_error() {
+        let mut failing = FailsAfter { remaining: 64 };
+        let err =
+            read_capped(&mut failing, 4096).expect_err("a mid-body error must not be swallowed");
+        assert!(err.contains("reading the response body"), "{err}");
+    }
+
     #[test]
     fn non_public_addresses_are_refused() {
         for a in [
