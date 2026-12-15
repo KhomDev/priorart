@@ -2276,6 +2276,8 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    // Unix only: on Windows, a path through a regular file reports NotFound.
+    #[cfg(unix)]
     #[test]
     fn a_program_file_error_other_than_not_found_is_reported() {
         let dir = scratch("not-a-dir");
