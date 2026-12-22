@@ -104,6 +104,45 @@ This is **not a browser**. Still not read:
 The source is recorded with one page, its `sha256` is of the HTML bytes, and
 every item quotes the converted text.
 
+### Example, generated
+
+The fixture is `tests/fixtures/html-program`: a saved page whose rewards, assets
+and exclusions are HTML lists, with a `<script>` and a `<style>` that must never
+be quoted. The block is written by `scripts/regen-readme-examples.sh` and checked
+by `tests/docs.rs`.
+
+<!-- BEGIN GENERATED HTML EXAMPLE (scripts/regen-readme-examples.sh) -->
+$ priorart build tests/fixtures/html-program
+priorart 0.2.4 - dossier html-program (tests/fixtures/html-program/html-program.dossier)
+  1 source(s), 7 item(s)
+    payout-tier      3
+    scope-clause     2
+    scope-path       2
+  [src-0001] program-page  scope.html  p.1  sha256 27540f87d255
+  note: 1 source(s) indexed (0 audit(s)); 7 item(s) extracted
+Next: priorart check <finding.md> --dossier tests/fixtures/html-program/html-program.dossier
+
+$ priorart check tests/fixtures/html-finding.md --dossier tests/fixtures/html-program/html-program.dossier
+priorart 0.2.4 - tests/fixtures/html-finding.md against dossier html-program (tests/fixtures/html-program/html-program.dossier)
+
+HAS THIS BEEN FOUND?  nothing ranked (no prior item shares >=2 symbol identifiers)
+
+IS IT EXCLUDED?       1 clause class match your preconditions (attacker: role: operator; oracle: none)
+  [program-page: scope.html p.1, section Out of scope]  "Attacks requiring access to privileged roles"
+     clause class: privileged_role   your precondition: the finding needs a privileged role (operator), and the clause excludes those
+  -> a match is a prompt to read the clause, not a reject.
+
+CAN IT BE PAID?       tier shape: medium_and_above (pays critical/high/medium, floor medium); High is payable (cited: https://example.invalid/html/rewards, section Rewards)
+  "High: 10,000 USD"
+  High is at or above the floor (Medium)
+
+NOTES
+  - G4 prior audits: no prior-audit surface in this dossier
+  - G3 scope: the finding cites scoped code: Vault (in src/Vault.sol), FeeLedger (in src/FeeLedger.sol)
+  - no prior item shares two symbol identifiers with the finding. That is not evidence of novelty: the dossier only holds what you saved.
+  - priorart does not decide duplicates, exclusion, or payment. Read the quoted lines.
+<!-- END GENERATED HTML EXAMPLE -->
+
 ## program.yaml
 
 Unknown keys are ignored on purpose: real engagement notes grow fields, and
