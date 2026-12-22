@@ -32,17 +32,6 @@ both pinned in [`tests/matcher_limits.rs`](tests/matcher_limits.rs):
 "Nothing ranked" is not evidence that a finding is new. Read what is listed, and
 search by hand as well.
 
-**It matches shared code identifiers, not meaning.** So it fails in two ways,
-both pinned in [`tests/matcher_limits.rs`](tests/matcher_limits.rs):
-
-- **It misses a reworded duplicate.** If the finding names no code that the
-  earlier report names, nothing is listed.
-- **It lists unrelated bugs.** A different bug in the same two functions is
-  still listed.
-
-"Nothing ranked" is not evidence that a finding is new. Read what is listed, and
-search by hand as well.
-
 That block is illustrative. The generated block further down is produced from
 the committed fixture by `scripts/regen-readme-examples.sh` and checked by
 `tests/docs.rs`, so it cannot drift.
