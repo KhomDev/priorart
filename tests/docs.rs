@@ -103,13 +103,14 @@ fn readme_example_is_generated_from_the_fixture() {
 
 #[test]
 fn html_readme_example_is_generated_from_the_fixture() {
-    let readme = std::fs::read_to_string(manifest_dir().join("README.md")).expect("README.md");
+    let readme =
+        std::fs::read_to_string(manifest_dir().join("docs/dossier.md")).expect("docs/dossier.md");
     let actual = generated_section(&readme, HTML_BEGIN, HTML_END, "HTML example");
     let expected = html_example_block();
     assert_eq!(
         actual.trim_end(),
         expected.trim_end(),
-        "README HTML example is stale. Regenerate it with scripts/regen-readme-examples.sh.\n\n--- expected ---\n{expected}\n--- end ---\n"
+        "The HTML example in docs/dossier.md is stale. Regenerate it with scripts/regen-readme-examples.sh.\n\n--- expected ---\n{expected}\n--- end ---\n"
     );
 }
 

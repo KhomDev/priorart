@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Regenerate the generated blocks in README.md, or check them with --check.
+# Regenerate the generated blocks in README.md and docs/dossier.md, or check them
+# with --check.
 #
 # Run from anywhere; paths are resolved from the script location. The same
 # blocks are produced by tests/docs.rs from Rust, so a platform that cannot run
@@ -62,41 +63,38 @@ fi
 "$python" - "$block" "$html_block" "$mode" <<'PY'
 import pathlib, sys
 root = pathlib.Path.cwd()
-readme = root / "README.md"
 blocks = {
     "<!-- BEGIN GENERATED EXAMPLE (scripts/regen-readme-examples.sh) -->": (
+        "README.md",
         "<!-- END GENERATED EXAMPLE -->",
         pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").rstrip("\n"),
     ),
     "<!-- BEGIN GENERATED HTML EXAMPLE (scripts/regen-readme-examples.sh) -->": (
+        "docs/dossier.md",
         "<!-- END GENERATED HTML EXAMPLE -->",
         pathlib.Path(sys.argv[2]).read_text(encoding="utf-8").rstrip("\n"),
     ),
 }
 mode = sys.argv[3]
-text = readme.read_text(encoding="utf-8")
-for begin, (end, block) in blocks.items():
+for begin, (name, end, block) in blocks.items():
+    page = root / name
+    text = page.read_text(encoding="utf-8")
     if begin not in text or end not in text:
-        raise SystemExit("README.md is missing a generated-example marker: " + begin)
+        raise SystemExit(name + " is missing a generated-example marker: " + begin)
     head, rest = text.split(begin, 1)
     middle, tail = rest.split(end, 1)
-    current = middle.strip("\n")
     if mode == "--check":
-        if current != block:
-            print("README example is stale. Regenerate with scripts/regen-readme-examples.sh", file=sys.stderr)
+        if middle.strip("\n") != block:
+            print(name + " example is stale. Regenerate with scripts/regen-readme-examples.sh", file=sys.stderr)
             print("--- expected ---", file=sys.stderr)
             print(block, file=sys.stderr)
             raise SystemExit(1)
     else:
-        text = head + begin + "\n" + block + "\n" + end + tail
-if mode == "--check":
-    print("README examples are current")
-else:
-    # LF endings on every platform, matching the generated text and git.
-    # Path.open(newline=...) needs Python 3.10, so use the builtin open(),
-    # whose newline argument has existed since Python 3.
-    with open(readme, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(text)
-    print("README.md examples regenerated")
+        # LF endings on every platform, matching the generated text and git.
+        # Path.open(newline=...) needs Python 3.10, so use the builtin open(),
+        # whose newline argument has existed since Python 3.
+        with open(page, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(head + begin + "\n" + block + "\n" + end + tail)
+print("examples are current" if mode == "--check" else "examples regenerated")
 PY
 rm -f "$block" "$html_block"

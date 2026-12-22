@@ -425,3 +425,70 @@ measurement.
 **History (in-sample, 0.2.2):** Tapioca FAR 15/60 = 25.0% [15.8, 37.2], recall 35/64 = 54.7%
 [42.6, 66.3]; Party + Wildcat (the former sealed pairs) FAR 7/18 = 38.9% [20.3, 61.4], recall 63/178 =
 35.4% [28.7, 42.7]. See `docs/limitations.md`.
+
+## The status section the README carried through 0.2.4
+
+Moved here unchanged on 2026-12-22, when the README was shortened.
+
+### Status: retrieval-only (0.2.4; `check` matcher unchanged since 0.1.3)
+
+**P1-C (2026-11-25): the 0.3.0 alarm redesign was measured and rejected.** A
+shared claim component plus an absolute document frequency does not lower the
+Code4rena false-alarm rate (Maia 8/15 = 53.3%, Panoptic 6/11 = 54.5%) and the
+two sealed corpora are 3/9 = 33.3% [12.1-64.6] each. It also destroys duplicate
+recall (Maia 87/289 -> 7/289, Panoptic 38/80 -> 3/80, Party 0/132). The
+0.3.0 matcher was reverted; **0.2.2 ships the harness fixes only**, and the
+unchanged matcher re-measures materially as P1 (Tapioca 15/60 = 25.0% FAR,
+35/64 = 54.7% duplicate recall; Maia 8/15 and Panoptic 6/11 unchanged; the
+formerly sealed pairs 3/9 = 33.3% and 4/9 = 44.4%, 7/18 = 38.9% pooled). The
+warning stays off. Tables: [docs/benchmark.md](benchmark.md) and
+`eval/benchmark/BENCHMARK.md`.
+
+**On two Code4rena-judged corpora the matcher's false-alarm rate is above the
+30% trigger:** 14/26 = 53.8% (Wilson 95% CI 35.5-71.2) pooled over Maia and
+Panoptic, the first time an interval lies wholly above it. The duplicate
+warning stays off, and the alarm rule (any prior item sharing >= 2 strong
+identifiers) is the next thing to fix. Details and the one harness defect these
+corpora exposed are in [docs/benchmark.md](benchmark.md).
+
+priorart ranks prior items to read. It does **not** warn that a finding is a
+duplicate. The plan's kill criterion is a 30% false-alarm rate on judged unique
+findings. 0.1.3 changes the specificity denominator (the share is counted over
+items that share a symbol with the finding) and re-measures **15/60 = 25.0%**
+(Wilson 95% CI 15.8-37.2) on the same corpus and seed. That is below the
+criterion, but the warning still ships off: the interval reaches 37.2%, the
+corpus is one contest pair, and its held-out half was opened for 0.1.0, so this
+is a re-measurement rather than a fresh out-of-sample result. **0.2.0 changes
+no matcher, gate, schema or vocabulary code**, so the 0.1.3 numbers below
+describe this release. A second corpus on PoolTogether V5 was frozen and
+measured on the 0.2.0 binary: **9/40 = 22.5%** (CI 12.3-37.5) false alarms and
+**32/85 = 37.6%** (CI 28.1-48.3) duplicate recall@5, with 0/2 known-prior hits
+(not a rate).
+
+Measured benchmark (0 tool errors):
+
+| Corpus | Metric | Result | Wilson 95% CI |
+|---|---|---|---|
+| Tapioca, 0.1.3 `be373973` | False-alarm rate, 60 judged paid+unique | **15/60 = 25.0%** | 15.8-37.2% |
+| Tapioca, 0.1.3 `be373973` | Duplicate recall@5, 64 judged duplicates | **36/64 = 56.3%** | 44.1-67.7% |
+| Tapioca, 0.1.3 `be373973` | Known-prior recall@5 | n=1, 0 hits | not a rate |
+| PoolTogether, 0.2.0 `06fdf195` | False-alarm rate, 40 judged paid+unique | **9/40 = 22.5%** | 12.3-37.5% |
+| PoolTogether, 0.2.0 `06fdf195` | Duplicate recall@5, 85 judged duplicates | **32/85 = 37.6%** | 28.1-48.3% |
+| PoolTogether, 0.2.0 `06fdf195` | Known-prior recall@5 | n=2, 0 hits | not a rate |
+| PoolTogether, 0.2.2 `b9459878` | Known-prior recall@5 (heading identifiers) | n=2, 1 hit | not a rate |
+| Maia (Code4rena-judged), 0.2.0 `06fdf195` | False-alarm rate, 15 judged paid+unique | **8/15 = 53.3%** | 30.1-75.2% |
+| Maia (Code4rena-judged), 0.2.0 `06fdf195` | Duplicate recall@5, 289 judged duplicates | **87/289 = 30.1%** | 25.1-35.6% |
+| Panoptic (Code4rena-judged), 0.2.0 `06fdf195` | False-alarm rate, 11 judged paid+unique | **6/11 = 54.5%** | 28.0-78.7% |
+| Panoptic (Code4rena-judged), 0.2.0 `06fdf195` | Duplicate recall@5, 80 judged duplicates | **38/80 = 47.5%** | 36.9-58.3% |
+| Maia + Panoptic pooled (preregistered) | False-alarm rate, 26 | **14/26 = 53.8%** | 35.5-71.2% |
+| Maia + Panoptic pooled (preregistered) | Known-prior recall@5 | n=4, 0 hits | not a rate |
+
+Every run is in [docs/benchmark.md](benchmark.md). The Tapioca 0.1.0
+number of record was 26/60 = 43.3% [31.6-55.9] false alarms and
+39/64 = 60.9% [48.7-71.9] duplicate recall; before it, 30.0% and 25.0%. The
+0.1.3 denominator change gives up some duplicate recall (39/64 to 36/64) to
+remove false alarms that rested on symbols shared by most of the relevant
+items. Both Sherlock-judged corpora put the false-alarm point estimate below
+the 30% trigger with intervals that include 30%; the Code4rena-judged corpora
+put it above, with Maia's and the pooled interval wholly above. The duplicate
+warning stays off.

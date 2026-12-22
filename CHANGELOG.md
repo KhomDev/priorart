@@ -13,8 +13,15 @@ appears here only if it came from a command that can be re-run.
 
 ## [Unreleased]
 
+### Added
+
+- The README states the matcher's limits up front: it matches shared code identifiers, not meaning. Both failure modes are
+  pinned in `tests/matcher_limits.rs`. The matcher is unchanged.
+
 ### Changed
 
+- The README is shorter: purpose, install, one example and limits. Its status section and benchmark tables are now in
+  `docs/benchmark.md`, and the generated HTML example is in `docs/dossier.md`.
 - Tests only, no change in behaviour: every survivor of the weekly mutation run is killed by a test or excluded with a
   reason. `docs/mutants-2026-12-22.md` has the list and corrects three earlier justifications.
 
