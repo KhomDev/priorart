@@ -1295,4 +1295,12 @@ var secret = 'not page text';</SCRIPT><style>.x{color:red}</style>\
             Some("open")
         );
     }
+
+    #[test]
+    fn a_quoted_value_that_ends_in_an_equals_sign_keeps_the_next_attribute() {
+        assert_eq!(
+            attr_value("<a title=\"q=\" href=\"u\">", "href").as_deref(),
+            Some("u")
+        );
+    }
 }

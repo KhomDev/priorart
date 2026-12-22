@@ -985,10 +985,15 @@ pub fn run_pdftotext(
 /// build runs. Only those two errors are retried, ten times, 20 ms apart; any
 /// other error is returned at once.
 fn spawn_with_retry(cmd: &mut Command) -> std::io::Result<std::process::Child> {
+    retry_while_busy(|| cmd.spawn())
+}
+
+/// The retry loop of `spawn_with_retry`, apart so a test can count attempts.
+fn retry_while_busy<T>(mut start: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
     let mut last = None;
     for _ in 0..10 {
-        match cmd.spawn() {
-            Ok(child) => return Ok(child),
+        match start() {
+            Ok(started) => return Ok(started),
             Err(e) if matches!(e.raw_os_error(), Some(26) | Some(32)) => {
                 thread::sleep(Duration::from_millis(20));
                 last = Some(e);
@@ -2404,5 +2409,191 @@ mod tests {
         .unwrap();
         assert_eq!(file.len(), 1);
         assert!(known_issues_yaml(": : :", "src-0001", "Known issues").is_none());
+    }
+
+    #[test]
+    fn only_a_busy_executable_is_retried() {
+        let attempts = |code: i32, busy_for: usize| {
+            let mut n = 0;
+            let result = retry_while_busy(|| {
+                n += 1;
+                if n <= busy_for {
+                    Err(std::io::Error::from_raw_os_error(code))
+                } else {
+                    Ok(())
+                }
+            });
+            (n, result.is_ok())
+        };
+        assert_eq!(attempts(26, 2), (3, true), "ETXTBSY is retried");
+        assert_eq!(attempts(32, 2), (3, true), "a sharing violation is retried");
+        assert_eq!(attempts(2, 2), (1, false), "not found is returned at once");
+        assert_eq!(attempts(26, 99), (10, false), "ten attempts at most");
+    }
+
+    #[test]
+    fn saved_pages_are_the_documents_directly_under_pages() {
+        let dir = scratch("saved-pages");
+        let pages = dir.join("pages");
+        fs::create_dir_all(pages.join("sub.html")).unwrap();
+        for name in ["b.txt", "a.HTML", "fetch.json", ".hidden.md"] {
+            fs::write(pages.join(name), "x").unwrap();
+        }
+        let mut notes = Vec::new();
+        let found = collect_saved_pages(&dir, &mut notes).unwrap();
+        let names: Vec<String> = found.iter().map(|p| display_name(p)).collect();
+        assert_eq!(names, ["a.HTML", "b.txt"]);
+        assert!(notes.is_empty(), "{notes:?}");
+
+        let file = scratch("saved-pages-file");
+        fs::write(file.join("pages"), "x").unwrap();
+        assert!(collect_saved_pages(&file, &mut notes).unwrap().is_empty());
+        assert!(notes[0].starts_with("pages is "), "{notes:?}");
+        let _ = fs::remove_dir_all(&dir);
+        let _ = fs::remove_dir_all(&file);
+    }
+
+    #[test]
+    fn the_audits_walk_accepts_exactly_its_limits() {
+        let dir = scratch("walk-exact");
+        let deep = dir.join("a").join("b");
+        fs::create_dir_all(&deep).unwrap();
+        fs::write(deep.join("x.md"), "x").unwrap();
+        // Two folders deep, three entries: a, b and x.md.
+        let limits = WalkLimits {
+            depth: 2,
+            entries: 3,
+        };
+        let mut walk = Walk::default();
+        collect_files(&dir, &mut walk, limits).expect("exactly at both limits");
+        assert_eq!(walk.docs.len(), 1);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_pdf_needs_more_than_forty_letters_to_count_as_readable() {
+        let dir = scratch("pdf-letters");
+        let pdf = |letters: usize| {
+            let path = dir.join(format!("{letters}.pdf"));
+            fs::write(&path, format!("BT ({}) Tj ET", "a".repeat(letters))).unwrap();
+            path
+        };
+        assert!(pdf_to_text_with(&pdf(40), false).is_err());
+        let want = format!("{}\n", "a".repeat(41));
+        assert_eq!(pdf_to_text_with(&pdf(41), false).unwrap(), want);
+        assert_eq!(pdf_to_text(&pdf(41)).unwrap(), want);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// A pipe that hands out these results one read at a time, then ends.
+    struct Scripted(std::collections::VecDeque<std::io::Result<Vec<u8>>>);
+
+    impl Read for Scripted {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            let Some(next) = self.0.pop_front() else {
+                return Ok(0);
+            };
+            let bytes = next?;
+            buf[..bytes.len()].copy_from_slice(&bytes);
+            Ok(bytes.len())
+        }
+    }
+
+    #[test]
+    fn read_capped_keeps_the_cap_and_only_rides_out_interruptions() {
+        use std::io::{Error, ErrorKind};
+        let read = |steps: Vec<std::io::Result<Vec<u8>>>, max| {
+            let overflow = AtomicBool::new(false);
+            let got = read_capped(Scripted(steps.into()), max, &overflow);
+            (got, overflow.load(Ordering::SeqCst))
+        };
+        let five = || Ok(b"12345".to_vec());
+        assert_eq!(
+            read(vec![five(), five()], 10),
+            (Ok(b"1234512345".to_vec()), false),
+            "exactly the cap is kept"
+        );
+        let (got, overflow) = read(vec![five(), five()], 9);
+        assert!(got.is_err() && overflow, "one byte over the cap");
+        let interrupted = Err(Error::from(ErrorKind::Interrupted));
+        assert_eq!(
+            read(vec![interrupted, five()], 10),
+            (Ok(b"12345".to_vec()), false)
+        );
+        let reset = Err(Error::from(ErrorKind::ConnectionReset));
+        let (got, overflow) = read(vec![five(), reset], 10);
+        assert!(got.is_err() && !overflow, "a read error is reported");
+    }
+
+    #[test]
+    fn pdf_escapes_and_nested_parentheses() {
+        // An octal escape is one to three digits, then ordinary text.
+        assert_eq!(scrape_pdf_literals(b"(A\\7B) Tj"), "A\u{7}B\n");
+        assert_eq!(scrape_pdf_literals(b"(\\53x) Tj"), "+x\n");
+        assert_eq!(scrape_pdf_literals(b"(\\1013) Tj"), "A3\n");
+        // Balanced parentheses are part of the literal.
+        assert_eq!(scrape_pdf_literals(b"(a(b)c) Tj"), "a(b)c\n");
+    }
+
+    #[test]
+    fn only_text_showing_operators_are_scraped() {
+        assert_eq!(scrape_pdf_literals(b"(ab) Tj"), "ab\n");
+        assert_eq!(scrape_pdf_literals(b"(ab) '"), "ab\n");
+        assert_eq!(scrape_pdf_literals(b"(ab) TJ"), "ab\n");
+        assert_eq!(scrape_pdf_literals(b"(ab) /Title"), "");
+        assert_eq!(scrape_pdf_literals(b"(  ) Tj"), "");
+    }
+
+    #[test]
+    fn headings_have_one_to_six_hashes_and_deep_ones_stay_in_the_body() {
+        assert_eq!(heading_of("###### x"), Some((6, "x".into())));
+        assert_eq!(heading_of("####### x"), None);
+        let found = sections(&lines_with_pages("### Deep\nbody"), 2);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].heading, None);
+        assert_eq!(found[0].lines, ["### Deep", "body"]);
+    }
+
+    #[test]
+    fn a_forward_severity_leaves_the_other_lines_as_they_are() {
+        let page = "High\nReward: $5\n- a bullet\n\n#### Deep\nplain\nReward: $6";
+        assert_eq!(
+            attach_forward_severity(page),
+            "- High: Reward: $5\n- a bullet\n\n#### Deep\n###### plain\n- High: Reward: $6"
+        );
+    }
+
+    #[test]
+    fn a_plain_line_under_a_reward_heading_is_not_a_scope_path() {
+        assert_eq!(program_bullet_kind("Impacts in scope", "See below"), None);
+        assert_eq!(
+            program_bullet_kind("Assets in scope", "See below"),
+            Some("scope-path")
+        );
+    }
+
+    #[test]
+    fn only_an_exclusion_carries_a_clause_class() {
+        let bullet = "- Attacks requiring access to privileged addresses";
+        let class = |heading: &str| {
+            let items = extract_program_page(&format!("## {heading}\n{bullet}\n"), "s", "t");
+            assert_eq!(items.len(), 1, "{items:?}");
+            items[0].clause_class.clone()
+        };
+        assert_eq!(class("Out of scope").as_deref(), Some("privileged_role"));
+        assert_eq!(class("In scope"), None);
+    }
+
+    #[test]
+    fn short_sections_are_dropped_below_their_exact_length() {
+        let body = |n: usize| "x".repeat(n);
+        let page = |n| extract_program_page(&format!("# Notes\n{}\n", body(n)), "s", "t").len();
+        assert_eq!((page(39), page(40)), (0, 1));
+        let known = |n| extract_known_issues(&body(n), "s", "t", false).len();
+        assert_eq!((known(19), known(20)), (0, 1));
+        let plain_audit = |n| extract_audit(&body(n), "s", "t").len();
+        assert_eq!((plain_audit(19), plain_audit(20)), (0, 1));
+        let audit = |n| extract_audit(&format!("## Overview\n{}\n", body(n)), "s", "t").len();
+        assert_eq!((audit(19), audit(20)), (0, 1));
     }
 }

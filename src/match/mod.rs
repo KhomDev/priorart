@@ -1502,4 +1502,18 @@ mod tests {
         assert!(!contains_unnegated("without stale", "stale"));
         assert!(contains_unnegated("stale. without", "stale"));
     }
+
+    #[test]
+    fn a_clause_break_at_the_first_byte_is_stepped_over() {
+        assert!(clause_negates(".not ", 5));
+        assert!(!clause_negates("not. ", 5));
+    }
+
+    #[test]
+    fn a_position_inside_a_character_is_not_negated() {
+        // Byte 1 is inside the two-byte character; byte 2 is its end.
+        assert!(!negated_near("\u{e9}", 1, 2));
+        assert!(!negated_near("\u{e9}", 0, 1));
+        assert!(!negated_near("ab", 3, 3));
+    }
 }
