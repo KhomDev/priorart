@@ -1,8 +1,9 @@
 # Weekly mutation testing, and a manual run on demand.
 #
 # This is not a pull-request gate. A surviving mutant is a behaviour no test
-# pins down, and the point is to list it, not to fail a teammate's build. The
-# measurement and the ten most important survivors are in docs/test-quality.md.
+# pins down: kill it with a test, or exclude it in .cargo/mutants.toml with the
+# reason no test can. The job fails on any other survivor, and on any timeout
+# that is not in .cargo/mutants-timeouts.txt.
 
 name: Mutants
 
@@ -68,7 +69,7 @@ jobs:
             -f 'src/gates/**/*.rs' \
             -f 'src/dossier/**/*.rs' \
             --shard "$SHARD/16" \
-            -j 2 --cargo-arg=--locked --timeout 120
+            -j 2 --cargo-arg=--locked --timeout 120 || [ $? -eq 3 ] # 3: only timeouts, checked below
       - name: Mutate the requested files
         if: ${{ inputs.files != '' }}
         env:
@@ -79,7 +80,18 @@ jobs:
           args=()
           for f in $FILES; do args+=(-f "$f"); done
           ulimit -v "$MUTANT_VMEM_KB"
-          cargo mutants "${args[@]}" --shard "$SHARD/16" -j 2 --cargo-arg=--locked --timeout 120
+          cargo mutants "${args[@]}" --shard "$SHARD/16" -j 2 --cargo-arg=--locked --timeout 120 || [ $? -eq 3 ]
+      - name: Only reviewed timeouts
+        if: ${{ !cancelled() }}
+        run: |
+          export LC_ALL=C
+          sed -E 's/:[0-9]+:[0-9]+:/:/' mutants.out/timeout.txt | sort -u > timeouts.txt
+          new=$(grep -v '^#' .cargo/mutants-timeouts.txt | sort -u | comm -23 timeouts.txt -)
+          if [ -n "$new" ]; then
+            echo "Timeouts not in .cargo/mutants-timeouts.txt:"
+            echo "$new"
+            exit 1
+          fi
       - name: Upload the run
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -46,8 +46,9 @@ The ten below are the ones that matter most for what priorart reports.
 ## Scheduled runs
 
 Since 2026-11-22, `.github/workflows/mutants.yml` runs the same `cargo mutants`
-command every Monday and uploads `mutants.out/`. It is not a gate: a survivor
-is a test to write, not a failed build. The numbers above remain the
+command every Monday and uploads `mutants.out/`. It is not a pull-request gate.
+Since 2026-12-22 the job is expected to pass: a survivor is killed by a test or
+excluded with a reason (`docs/mutants-2026-12-22.md`). The numbers above remain the
 2026-11-19 measurement on commit `66d0ec8` until a scheduled run on the release
 commit completes and is recorded here.
 
