@@ -171,3 +171,19 @@ fn the_plugin_folder_holds_only_text() {
         );
     }
 }
+
+/// The MCP Registry refuses a description over 100 characters, which kept
+/// 0.2.4 out of it.
+#[test]
+fn the_registry_entry_is_one_the_registry_accepts() {
+    let server = json("server.json");
+    let description = server["description"].as_str().expect("a description");
+    assert!(
+        description.chars().count() <= 100,
+        "{} characters: {description}",
+        description.chars().count()
+    );
+    let want = env!("CARGO_PKG_VERSION");
+    assert_eq!(server["version"], want, "server.json version");
+    assert_eq!(server["packages"][0]["version"], want, "package version");
+}
