@@ -113,7 +113,7 @@ by `tests/docs.rs`.
 
 <!-- BEGIN GENERATED HTML EXAMPLE (scripts/regen-readme-examples.sh) -->
 $ priorart build tests/fixtures/html-program
-priorart 0.2.4 - dossier html-program (tests/fixtures/html-program/html-program.dossier)
+priorart 0.2.5 - dossier html-program (tests/fixtures/html-program/html-program.dossier)
   1 source(s), 7 item(s)
     payout-tier      3
     scope-clause     2
@@ -123,7 +123,7 @@ priorart 0.2.4 - dossier html-program (tests/fixtures/html-program/html-program.
 Next: priorart check <finding.md> --dossier tests/fixtures/html-program/html-program.dossier
 
 $ priorart check tests/fixtures/html-finding.md --dossier tests/fixtures/html-program/html-program.dossier
-priorart 0.2.4 - tests/fixtures/html-finding.md against dossier html-program (tests/fixtures/html-program/html-program.dossier)
+priorart 0.2.5 - tests/fixtures/html-finding.md against dossier html-program (tests/fixtures/html-program/html-program.dossier)
 
 HAS THIS BEEN FOUND?  nothing ranked (no prior item shares >=2 symbol identifiers)
 

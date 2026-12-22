@@ -13,6 +13,12 @@ appears here only if it came from a command that can be re-run.
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-22
+
+Maintenance release. The `check` matcher is unchanged and still ships
+retrieval-only. The YAML parser moves to a new major version, which changes
+the error for one kind of ledger that was already refused.
+
 ### Added
 
 - The README states the matcher's limits up front: it matches shared code identifiers, not meaning. Both failure modes are
@@ -22,8 +28,18 @@ appears here only if it came from a command that can be re-run.
 
 - The README is shorter: purpose, install, one example and limits. Its status section and benchmark tables are now in
   `docs/benchmark.md`, and the generated HTML example is in `docs/dossier.md`.
+- The YAML parser is `serde-saphyr` 3 (was 2). Limits and results are the same on the 85 probe files compared, with one
+  difference: a ledger with an unquoted number above 64 bits now stops with a parse error and exit 2. Before, it was
+  read and then refused by the schema with exit 1. Quote such a number.
 - Tests only, no change in behaviour: every survivor of the weekly mutation run is killed by a test or excluded with a
   reason. `docs/mutants-2026-12-22.md` has the list and corrects three earlier justifications.
+
+### Fixed
+
+- The GitHub Action unpacks the Windows archive again. The `windows-latest` image no longer has `unzip` in Git Bash, so
+  the action falls back to 7z and then to PowerShell.
+
+The benchmark was not re-run: the matcher and its data did not change, so the numbers in `docs/benchmark.md` stand.
 
 ## [0.2.4] - 2026-12-10
 
@@ -1190,7 +1206,8 @@ The tree itself is unchanged except for the two fixes recorded here.
 - The rule catalog and gate definitions as data, embedded in the binary.
 - The fixture suite: one positive and one negative case per anti-pattern.
 
-[Unreleased]: https://github.com/KhomDev/priorart/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/KhomDev/priorart/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/KhomDev/priorart/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/KhomDev/priorart/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/KhomDev/priorart/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/KhomDev/priorart/compare/v0.2.1...v0.2.2
