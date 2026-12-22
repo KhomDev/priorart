@@ -13,6 +13,11 @@ appears here only if it came from a command that can be re-run.
 
 ## [Unreleased]
 
+### Changed
+
+- Tests only, no change in behaviour: every survivor of the weekly mutation run is killed by a test or excluded with a
+  reason. `docs/mutants-2026-12-22.md` has the list and corrects three earlier justifications.
+
 ## [0.2.4] - 2026-12-10
 
 Maintenance release. The binary behaves as in 0.2.3: the `check` matcher
