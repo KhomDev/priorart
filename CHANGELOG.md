@@ -18,11 +18,6 @@ appears here only if it came from a command that can be re-run.
 - The README states the matcher's limits up front: it matches shared code identifiers, not meaning. Both failure modes are
   pinned in `tests/matcher_limits.rs`. The matcher is unchanged.
 
-### Added
-
-- The README states the matcher's limits up front: it matches shared code identifiers, not meaning. Both failure modes are
-  pinned in `tests/matcher_limits.rs`. The matcher is unchanged.
-
 ## [0.2.4] - 2026-12-10
 
 Maintenance release. The binary behaves as in 0.2.3: the `check` matcher

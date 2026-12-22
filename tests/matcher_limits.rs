@@ -4,6 +4,7 @@
 //! known failures. If a matcher change makes one of them fail, that may be an
 //! improvement: update the limits at the top of README.md with it.
 
+#[allow(dead_code)]
 mod support;
 
 use support::{run, TempDir};
