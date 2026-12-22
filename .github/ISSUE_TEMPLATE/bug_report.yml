@@ -38,7 +38,7 @@ body:
     attributes:
       label: Version
       description: Output of `priorart --version`
-      placeholder: "priorart 0.2.4"
+      placeholder: "priorart 0.2.5"
     validations:
       required: true
 
