@@ -1,10 +1,3 @@
-//! Unit tests for the taxonomy data and the extractor.
-//!
-//! Every case is synthetic text written for this test. The matrix gives every
-//! root-cause, impact and asset class at least one positive and one negative
-//! snippet, then exercises negation, anti-cues, spans, determinism and
-//! abstention directly.
-
 use super::extract::{classify, Extractor};
 use super::*;
 use std::collections::BTreeMap;
@@ -314,7 +307,6 @@ const ASSET_CASES: &[Case] = &[
     },
 ];
 
-/// The one asset class whose positive case needs a quoted symbol.
 #[test]
 fn specific_token_is_extracted_only_when_quoted() {
     let quoted = classify("The pool pairs `USDC` with WETH.");

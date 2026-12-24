@@ -1,10 +1,3 @@
-//! The README example is generated, never hand-copied.
-//!
-//! This test runs the committed fixture through the real binary, builds the
-//! exact block, and asserts that README.md carries it byte for byte. If the
-//! block is stale the test prints the block it would write; regenerate with
-//! scripts/regen-readme-examples.sh (or copy the printed block).
-
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::Mutex;
@@ -38,12 +31,8 @@ fn run(args: &[&str]) -> String {
         .to_string()
 }
 
-/// Serialises the tests that build the committed fixture in place: they write
-/// the same dossier and would otherwise race on the atomic rename, failing one
-/// of them with "cannot rename into ... (os error 2)".
 static FIXTURE_LOCK: Mutex<()> = Mutex::new(());
 
-/// The generated block, without the marker lines.
 pub fn example_block() -> String {
     let _guard = FIXTURE_LOCK
         .lock()
@@ -60,7 +49,6 @@ pub fn example_block() -> String {
     )
 }
 
-/// The generated HTML example, from the committed HTML fixture.
 pub fn html_example_block() -> String {
     let _guard = FIXTURE_LOCK
         .lock()
@@ -120,10 +108,6 @@ fn the_generated_block_is_deterministic() {
     assert_eq!(html_example_block(), html_example_block());
 }
 
-/// The published benchmark numbers live in two results files and are quoted in
-/// docs/benchmark.md and README.md. This pins the four rates and the two
-/// known-prior counts to the committed results, so a re-measurement cannot
-/// update one page without the other.
 #[test]
 fn benchmark_docs_quote_the_measured_numbers() {
     let root = manifest_dir();

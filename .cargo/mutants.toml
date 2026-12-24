@@ -8,33 +8,33 @@
 
 exclude_re = [
     # Outside a table `last_mut()` is None and the arm does nothing, exactly as `_` does.
-    'src/dossier/html\.rs:187:44: replace match guard !self\.tables\.is_empty\(\) with true',
-    'src/dossier/html\.rs:192:21: replace match guard !self\.tables\.is_empty\(\) with true',
-    'src/dossier/html\.rs:202:28: replace match guard !self\.tables\.is_empty\(\) with true',
+    'src/dossier/html\.rs:155:44: replace match guard !self\.tables\.is_empty\(\) with true',
+    'src/dossier/html\.rs:160:21: replace match guard !self\.tables\.is_empty\(\) with true',
+    'src/dossier/html\.rs:170:28: replace match guard !self\.tables\.is_empty\(\) with true',
     # `close_row` has just set `row_header` to `in_head`, so setting it again changes nothing.
-    'src/dossier/html\.rs:196:20: delete !',
+    'src/dossier/html\.rs:164:20: delete !',
     # Whitespace left here is skipped one byte at a time by the "not an attribute name" branch.
-    'src/dossier/html\.rs:519:17: replace < with (==|>) in',
+    'src/dossier/html\.rs:481:17: replace < with (==|>) in',
     # The rest of a multi-byte character is skipped by the same branch on the next pass.
-    'src/dossier/html\.rs:536:21: replace < with (<=|==|>) in',
+    'src/dossier/html\.rs:498:21: replace < with (<=|==|>) in',
     # A closing quote not stepped over is skipped by that branch too. Stepping past the end stops the loop.
-    'src/dossier/html\.rs:560:18: replace < with (<=|==|>) in',
-    'src/dossier/html\.rs:561:19: replace \+= with \*= in',
+    'src/dossier/html\.rs:522:18: replace < with (<=|==|>) in',
+    'src/dossier/html\.rs:523:19: replace \+= with \*= in',
     # At `from == len` the search runs on an empty slice and also returns None.
-    'src/dossier/html\.rs:671:13: replace > with >= in',
+    'src/dossier/html\.rs:621:13: replace > with >= in',
     # An empty body, or one over 32 bytes (which needs non-ASCII), fails both lookups below.
-    'src/dossier/html\.rs:777:24: replace \|\| with && in',
+    'src/dossier/html\.rs:721:24: replace \|\| with && in',
     # "scope" already matches every heading that contains "in-scope" or "assets in scope".
-    'src/dossier/import\.rs:1337:63: replace \|\| with && in is_scope_heading',
+    'src/dossier/import\.rs:1233:63: replace \|\| with && in is_scope_heading',
     # "usd" already matches every text that contains "usdc" or "usdt".
-    'src/dossier/import\.rs:1438:9: replace \|\| with && in is_reward_amount_line',
-    'src/dossier/import\.rs:1525:9: replace \|\| with && in has_currency_amount',
+    'src/dossier/import\.rs:1328:9: replace \|\| with && in is_reward_amount_line',
+    'src/dossier/import\.rs:1412:9: replace \|\| with && in has_currency_amount',
     # `e & f` and `!e & g` never share a bit, so xor and or agree.
-    'src/dossier/sha256\.rs:51:30: replace \^ with \| in digest',
+    'src/dossier/sha256\.rs:46:30: replace \^ with \| in digest',
     # The majority of three bits: xor and or of the pairwise ands agree on all eight inputs.
-    'src/dossier/sha256\.rs:58:(31|41): replace \^ with \| in digest',
+    'src/dossier/sha256\.rs:53:(31|41): replace \^ with \| in digest',
     # Every clause break is one byte, so `i * 1` only keeps the break itself, which is never part of a token.
-    'src/match/mod\.rs:464:22: replace \+ with \* in clause_negates',
+    'src/match/mod\.rs:403:22: replace \+ with \* in clause_negates',
     # A position past the end is never a character boundary, so a later condition is already true.
-    'src/match/mod\.rs:(496|497):9: replace \|\| with && in negated_near',
+    'src/match/mod\.rs:(430|431):9: replace \|\| with && in negated_near',
 ]

@@ -1,9 +1,3 @@
-//! Cross-tool contract (P3 F5): the `finding-stub.md` that `suspect` writes
-//! for `priorart check`. The fixture reproduces the stub layout of suspect's
-//! `falsify.rs::finding_stub` at suspect commit 433dd6d with a fictional
-//! hypothesis. If either side changes the layout, this test (and its twin on
-//! the suspect side, once added) must be updated in the same change.
-
 #[allow(dead_code)]
 mod support;
 

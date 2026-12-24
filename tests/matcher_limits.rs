@@ -1,20 +1,12 @@
-//! What the matcher cannot do, pinned as behaviour.
-//!
-//! It matches shared code identifiers, not meaning. Both tests below describe
-//! known failures. If a matcher change makes one of them fail, that may be an
-//! improvement: update the limits at the top of README.md with it.
-
 #[allow(dead_code)]
 mod support;
 
 use support::{run, TempDir};
 
-/// One prior audit finding: a rounding bug that names two functions.
 const AUDIT: &str = "# Review\n\n## H-01 Rounding strands fees\n\n\
     `settleRebate` rounds the fee index up, so `claimRewards` reverts when the \
     recorded total is one unit above the collected balance.\n";
 
-/// The "HAS THIS BEEN FOUND?" part of the report for this finding.
 fn found_section(finding: &str) -> String {
     let tmp = TempDir::new("matcher-limits");
     tmp.write("program/audits/review.md", AUDIT);

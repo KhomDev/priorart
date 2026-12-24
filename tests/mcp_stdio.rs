@@ -1,13 +1,3 @@
-//! Drives the real stdio MCP binary the way an MCP client does: a
-//! newline-delimited JSON-RPC session (initialize, notifications/initialized,
-//! tools/list, tools/call), with the real `priorart` binary behind it. Every
-//! tool's text is compared byte for byte with a direct run of the CLI, so the
-//! server cannot add, drop or round a number.
-//!
-//! The framing is client-controlled, so an oversized `Content-Length` or line
-//! must produce a JSON-RPC error and stop the process, not an allocation of
-//! the requested size.
-
 #[allow(dead_code)]
 mod support;
 
@@ -40,7 +30,6 @@ fn server(cwd: &Path) -> Command {
     c
 }
 
-/// A minimal MCP client over newline-delimited JSON.
 struct Client {
     child: Child,
     stdin: Option<ChildStdin>,
@@ -116,7 +105,6 @@ impl Client {
         )
     }
 
-    /// Close stdin and return the exit code and stderr.
     fn finish(mut self) -> (Option<i32>, String) {
         drop(self.stdin.take());
         let mut rest = Vec::new();
@@ -128,7 +116,6 @@ impl Client {
     }
 }
 
-/// The text of a tool result, without the fence.
 fn body(out: &Value) -> &str {
     let text = out["result"]["content"][0]["text"]
         .as_str()
@@ -137,8 +124,6 @@ fn body(out: &Value) -> &str {
         .expect("the text is fenced as data")
 }
 
-/// The CLI run with the same argv, for comparison: (exit code, the text the
-/// server returns, which is stdout, or stderr when stdout is blank).
 fn direct(args: &[&str]) -> (i32, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_priorart"))
         .current_dir(repo())
@@ -155,8 +140,6 @@ fn direct(args: &[&str]) -> (i32, String) {
     (out.status.code().unwrap(), text)
 }
 
-/// Assert a tool call returned the CLI's text byte for byte and its exit
-/// status as isError.
 fn same_as_cli(out: &Value, args: &[&str]) -> Value {
     let (code, text) = direct(args);
     assert_eq!(body(out), text, "{args:?}");
@@ -164,8 +147,6 @@ fn same_as_cli(out: &Value, args: &[&str]) -> Value {
     serde_json::from_str(body(out)).unwrap_or(Value::Null)
 }
 
-/// Build the demo dossier into a temp dir with the CLI (the MCP server does
-/// not offer `build`).
 fn demo_dossier(tmp: &TempDir) -> String {
     tmp.copy_dir(&repo().join("examples/dossier-demo"), "program");
     let out = tmp.join("demo.dossier");
@@ -595,7 +576,6 @@ fn version_help_and_bad_settings() {
     }
 }
 
-/// Reads one `Content-Length` frame from `input`.
 fn read_frame(input: &mut dyn Read) -> Vec<u8> {
     let mut header = Vec::new();
     let mut byte = [0u8; 1];

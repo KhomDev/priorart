@@ -1,8 +1,3 @@
-//! Black-box tests for every command, flag and exit code.
-//!
-//! These run the real binary. Fixtures are either committed under examples/ and
-//! tests/fixtures/, or written into a temp directory by the test.
-
 mod support;
 
 use serde_json::Value;
@@ -12,7 +7,6 @@ use support::{manifest_dir, run, run_in, schema, validate, TempDir};
 const DEMO: &str = "examples/dossier-demo";
 const FINDING: &str = "examples/finding-demo.md";
 
-/// Build the demo dossier inside a temp copy, returning (dir, dossier path).
 fn demo_dossier(tmp: &TempDir) -> String {
     tmp.copy_dir(&manifest_dir().join(DEMO), "program");
     let out = tmp.join("demo.dossier");

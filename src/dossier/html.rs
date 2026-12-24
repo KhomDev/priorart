@@ -1,46 +1,15 @@
-//! A conservative HTML-to-text conversion for a saved program page.
-//!
-//! This is not a browser and not a general HTML parser. It exists so a program
-//! page saved as `.html` yields roughly the Markdown a careful copy would:
-//!
-//! - `<h1>`-`<h6>` become `#`-`######` heading lines;
-//! - `<li>` becomes a `- ` bullet;
-//! - a `<table>` becomes one bullet per body row (see [`to_text_with_base`]);
-//! - an `<a href>` with no text, or text that is not the URL, appends the URL;
-//! - `<p>`, `<br>`, `<div>` and the other block elements become line breaks;
-//! - every other tag is dropped and its text kept;
-//! - `<script>` and `<style>` contents are dropped, never quoted;
-//! - common named entities and numeric character references are decoded;
-//! - whitespace is collapsed the way a browser collapses it, except in `<pre>`.
-//!
-//! What it does not do: CSS layout, JavaScript rendering, text carried in
-//! attributes other than `href` (`alt`, `title`, `aria-label`), images, or
-//! content a page loads from elsewhere. `docs/dossier.md` says so.
-
 use std::path::Path;
 
-/// True when the path names a file this module converts.
 pub fn is_html_path(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
         .is_some_and(|e| e.eq_ignore_ascii_case("html") || e.eq_ignore_ascii_case("htm"))
 }
 
-/// Convert one HTML document to text. It never panics. A malformed but
-/// terminated tag loses only its attributes; an unterminated tag or quoted
-/// attribute drops the remainder of the document, because everything after it
-/// is attribute state a browser would not display either.
-///
-/// Relative links are left relative. Pass [`to_text_with_base`] when the page
-/// was fetched and its final URL is known.
 pub fn to_text(html: &str) -> String {
     to_text_with_base(html, None)
 }
 
-/// [`to_text`], resolving relative `href`s against `base` when `base` is set.
-///
-/// `base` is the fetched page's final URL. Without it, a relative href is
-/// copied as written. `utm_*` query keys are removed from every emitted URL.
 pub fn to_text_with_base(html: &str, base: Option<&str>) -> String {
     let mut conv = Converter {
         base,
@@ -90,7 +59,6 @@ struct Converter<'a> {
     pre_depth: usize,
     link: Option<LinkOpen>,
     tables: Vec<TableBuf>,
-    /// The last thing read was a closing tag, with no text after it.
     after_close: bool,
 }
 
@@ -369,11 +337,6 @@ impl Converter<'_> {
         self.out.len()
     }
 
-    /// Text written to the current sink since byte `start`. A link can open
-    /// in one sink and close in another (`<a href=x>` then `<table><th>`), so
-    /// `start` may be an offset into a different string: clamp it to the
-    /// length and down to a char boundary rather than panic. The result only
-    /// decides whether `close_link` appends the URL.
     fn text_since(&self, start: usize) -> String {
         if let Some(table) = self.tables.last() {
             if let Some(cell) = &table.cell {
@@ -418,7 +381,6 @@ impl Converter<'_> {
         );
     }
 
-    /// A word break that adds no blank line: a space before the next text.
     fn soft_space(&mut self) {
         if let Some(table) = self.tables.last_mut() {
             if let Some(cell) = table.cell.as_mut() {
@@ -593,19 +555,10 @@ fn decode_attr(raw: &str) -> String {
     out
 }
 
-/// Is this byte allowed in a tag name? ASCII is enough for HTML in practice.
 fn is_tag_name_byte(c: u8) -> bool {
     c.is_ascii_alphanumeric() || c == b'-' || c == b':' || c == b'_'
 }
 
-/// The index just past the `>` that ends a tag.
-///
-/// A quote starts an attribute value only when it follows `=` (whitespace
-/// allowed). Stray apostrophes are common in real pages (`<support's team>`,
-/// `<a href=/don't>`); treating every quote as an attribute quote swallowed
-/// the rest of the document. A quoted value may contain `>` and the other
-/// quote character. An unterminated quote returns None, and the caller drops
-/// the remainder because the document ends inside attribute state.
 fn tag_end(bytes: &[u8], mut i: usize) -> Option<usize> {
     let mut quote = 0u8;
     let mut after_equals = false;
@@ -636,9 +589,6 @@ fn tag_end(bytes: &[u8], mut i: usize) -> Option<usize> {
     None
 }
 
-/// Skip the raw contents of a `<script>` or `<style>` element. `start` is just
-/// past the open tag. Returns the index just past the close tag, or the end of
-/// the document when there is no close tag.
 fn skip_raw_text(bytes: &[u8], start: usize, name: &str) -> usize {
     let mut i = start;
     while i < bytes.len() {
@@ -677,8 +627,6 @@ fn find_from(bytes: &[u8], from: usize, needle: &[u8]) -> Option<usize> {
         .map(|p| from + p)
 }
 
-/// End the current line. A break at the start of the document or right after
-/// another break is ignored, so blocks do not multiply blank lines.
 fn block_break(out: &mut String, pending_space: &mut bool) {
     *pending_space = false;
     if !out.is_empty() && !out.ends_with('\n') {
@@ -686,7 +634,6 @@ fn block_break(out: &mut String, pending_space: &mut bool) {
     }
 }
 
-/// The largest char boundary of `s` that is `<= i` (clamped to `s.len()`).
 fn floor_char_boundary(s: &str, i: usize) -> usize {
     let mut i = i.min(s.len());
     while !s.is_char_boundary(i) {
@@ -701,7 +648,6 @@ fn trim_trailing_space(out: &mut String) {
     }
 }
 
-/// Append one decoded character, collapsing whitespace outside `<pre>`.
 #[allow(clippy::too_many_arguments)]
 fn push_char(
     out: &mut String,
@@ -761,8 +707,6 @@ fn push_heading_char(out: &mut String, c: char, heading_started: &mut bool) {
     *heading_started = true;
 }
 
-/// Decode one character reference at the start of `tail` (which begins with
-/// `&`). Returns the character and how many bytes the reference spans.
 fn entity_at(tail: &str) -> Option<(char, usize)> {
     // The scan is bounded: no reference this build decodes is longer than 32
     // characters, and a page with many bare `&` characters must not make the
@@ -805,8 +749,6 @@ fn entity_at(tail: &str) -> Option<(char, usize)> {
     Some((decoded, semi + 1))
 }
 
-/// The named character references this build decodes. Anything else is left
-/// as written: inventing a replacement would fabricate page text.
 fn named_entity(name: &str) -> Option<char> {
     const NAMED: [(&str, char); 31] = [
         ("amp", '&'),

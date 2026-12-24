@@ -1,12 +1,3 @@
-//! Release metadata that must move together with the crate version.
-//!
-//! * The GitHub Action installs `PA_DEFAULT_VERSION` when no `version` input is
-//!   given, so it must name the release the action ships in.
-//! * The crate package must leave out the sealed evaluation set and the search
-//!   logs: a crates.io upload is permanent, and those files are research
-//!   records, not inputs the binaries or the packaged tests read.
-//! * The action metadata must meet the GitHub Marketplace rules.
-
 use std::path::PathBuf;
 
 fn read(rel: &str) -> String {
@@ -16,7 +7,6 @@ fn read(rel: &str) -> String {
         .replace("\r\n", "\n")
 }
 
-/// The value of `key: value` on the first line that starts with `key:` after trimming.
 fn yaml_value(text: &str, key: &str) -> Option<String> {
     text.lines().find_map(|l| {
         let l = l.trim_start();

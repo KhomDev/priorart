@@ -1,18 +1,3 @@
-//! The audited-repository index: contracts, functions, state variables,
-//! call graph and state-variable read/write sets, parsed with `solar`.
-//!
-//! One `Session` and one `Arena` are created per file, so the lifetime of the
-//! AST never escapes the file being parsed and a parse failure is attributed to
-//! exactly that file. The facts extracted from each file are owned values with
-//! byte and line spans.
-//!
-//! The model is deliberately lexical. It resolves a call by name through the
-//! current contract, then its bases, then free functions; a call through a
-//! variable or an unknown interface stays unresolved rather than being guessed.
-//! Inline assembly is not modelled. Overloaded functions share one id, so their
-//! call-graph entry and read/write set are the union of the overloads; every
-//! declaration still keeps its own span.
-
 use crate::anchors::{AnchorKind, Span};
 use serde::{Deserialize, Serialize};
 use solar_parse::ast::{self as ast, ExprKind, FunctionKind, ItemKind, StmtKind, UnOpKind};
@@ -22,7 +7,6 @@ use solar_parse::Parser;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-/// Directories that never hold the audited source and are skipped by default.
 pub const DEFAULT_SKIP_DIRS: [&str; 9] = [
     ".git",
     "node_modules",
@@ -35,7 +19,6 @@ pub const DEFAULT_SKIP_DIRS: [&str; 9] = [
     "coverage",
 ];
 
-/// Safety caps, so one pathological checkout cannot hang a run.
 #[derive(Debug, Clone)]
 pub struct IndexOptions {
     pub skip_dirs: Vec<String>,
@@ -53,56 +36,40 @@ impl Default for IndexOptions {
     }
 }
 
-/// A contract, function or state-variable declaration.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct SymbolInfo {
-    /// Stable id: `Contract::name` for a function, `Contract.var` for a state
-    /// variable, `Contract` for a contract, `file::name` for free functions.
     pub id: String,
     pub name: String,
     pub kind: AnchorKind,
     pub file: String,
     pub span: Span,
-    /// Declaring contract, or `None` for a file-level item.
     pub contract: Option<String>,
-    /// For a contract: direct base-contract names. Empty otherwise.
     pub bases: Vec<String>,
-    /// For a function: `function`, `constructor`, `fallback`, `receive` or
-    /// `modifier`. `None` for contracts and state variables.
     pub function_kind: Option<String>,
-    /// For a state variable: the last segment of a user-defined type
-    /// (`BalanceSheet` in `BalanceSheet internal sheet`). `None` otherwise.
-    /// Used to resolve `sheet.addDebt(...)` to `BalanceSheet.addDebt`.
     pub var_type: Option<String>,
 }
 
-/// What was learned from one file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FileFact {
     pub path: String,
     pub bytes: u32,
     pub line_count: u32,
-    /// Byte offset of each 1-based line start (`line_starts[0]` is line 1).
     pub line_starts: Vec<u32>,
     pub parsed: bool,
     pub parse_error: Option<String>,
     pub contracts: Vec<SymbolInfo>,
     pub functions: Vec<SymbolInfo>,
     pub state_variables: Vec<SymbolInfo>,
-    /// One entry per function id: the state variable names its body reads and
-    /// writes. Names are qualified during index assembly.
     pub read_write: Vec<(String, ReadWrite)>,
     pub calls: Vec<RawCall>,
 }
 
-/// A state-variable access set. Names are `Contract.var` after assembly.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReadWrite {
     pub reads: Vec<String>,
     pub writes: Vec<String>,
 }
 
-/// A call before name resolution.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RawCall {
     pub caller: String,
@@ -110,24 +77,18 @@ pub struct RawCall {
     pub receiver: Option<String>,
     pub kind: RawCallKind,
     pub span: Span,
-    /// Declaring contract of the caller, so resolution does not parse ids.
     pub contract: Option<String>,
     pub file: String,
 }
 
-/// Where a raw call came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum RawCallKind {
-    /// A call expression in a function body.
     Expr,
-    /// A modifier invocation in a function header.
     Modifier,
-    /// A base-constructor invocation in a constructor header.
     BaseConstructor,
 }
 
-/// A resolved or unresolved call edge.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CallEdge {
     pub caller: String,
@@ -138,37 +99,28 @@ pub struct CallEdge {
     pub span: Span,
 }
 
-/// A file that exists but did not parse.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ParseFailure {
     pub file: String,
     pub reason: String,
 }
 
-/// One audited repository at one commit.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RepoIndex {
     pub repo: String,
     pub commit: String,
-    /// Forward-slash display path; never a host path when produced by the
-    /// measurement command (it uses the repository id there).
     pub root: String,
     pub commit_verified: bool,
     pub files: BTreeMap<String, FileFact>,
     pub contracts: Vec<SymbolInfo>,
     pub functions: Vec<SymbolInfo>,
     pub state_variables: Vec<SymbolInfo>,
-    /// Function id -> resolved callee ids, sorted and deduplicated.
     pub call_graph: BTreeMap<String, Vec<String>>,
-    /// Every call site, resolved or not.
     pub calls: Vec<CallEdge>,
-    /// Function id -> qualified state-variable read/write set.
     pub read_write: BTreeMap<String, ReadWrite>,
     pub parse_failures: Vec<ParseFailure>,
 }
 
-/// One or more repositories searched together. A finding may cite two
-/// checkouts (for example a contest snapshot plus a protocol repository).
 pub struct IndexSet {
     pub repos: Vec<RepoIndex>,
     lookups: Vec<RepoLookup>,
@@ -184,8 +136,6 @@ impl IndexSet {
         Self::new(vec![index])
     }
 
-    /// Repositories that match a URL hint (`owner/repo`, `repo`), or all when
-    /// there is no hint.
     pub fn candidates(&self, hint: Option<&str>) -> Vec<usize> {
         match hint {
             None => (0..self.repos.len()).collect(),
@@ -217,7 +167,6 @@ impl IndexSet {
     }
 }
 
-/// Precomputed name tables for one repository.
 pub(crate) struct RepoLookup {
     pub(crate) files: Vec<String>,
     pub(crate) contracts_by_name: BTreeMap<String, Vec<usize>>,
@@ -225,10 +174,7 @@ pub(crate) struct RepoLookup {
     pub(crate) functions_by_contract: BTreeMap<String, Vec<usize>>,
     pub(crate) vars_by_contract: BTreeMap<String, BTreeSet<String>>,
     pub(crate) bases: BTreeMap<String, Vec<String>>,
-    /// `Contract.var` -> the last segment of its user-defined type.
     pub(crate) var_types: BTreeMap<String, String>,
-    /// A copy of the function declarations, so call resolution does not need
-    /// a borrow of the repository that owns the lookup.
     functions: Vec<SymbolInfo>,
 }
 
@@ -275,8 +221,6 @@ impl RepoLookup {
         }
     }
 
-    /// Contracts reachable from `contract` (itself first, then bases in
-    /// declaration order), without repeating a name.
     pub(crate) fn hierarchy(&self, contract: &str) -> Vec<String> {
         let mut out = Vec::new();
         let mut seen = BTreeSet::new();
@@ -296,7 +240,6 @@ impl RepoLookup {
     }
 }
 
-/// Parse every Solidity file under `root` into one index.
 pub fn parse_repo(
     root: &Path,
     repo: &str,
@@ -466,7 +409,6 @@ pub fn parse_repo(
 }
 
 impl RepoLookup {
-    /// The contract that declares a visible state variable named `name`.
     fn var_owner(&self, contract: &str, name: &str) -> Option<String> {
         self.hierarchy(contract).into_iter().find(|c| {
             self.vars_by_contract
@@ -475,7 +417,6 @@ impl RepoLookup {
         })
     }
 
-    /// The declared user-defined type of a visible state variable, if any.
     fn var_type(&self, contract: &str, name: &str) -> Option<String> {
         for c in self.hierarchy(contract) {
             if let Some(ty) = self.var_types.get(&format!("{c}.{name}")) {
@@ -485,7 +426,6 @@ impl RepoLookup {
         None
     }
 
-    /// Resolve a raw call to zero or more function ids.
     fn resolve_raw_call(&self, raw: &RawCall) -> Vec<String> {
         match raw.kind {
             RawCallKind::BaseConstructor => {
@@ -633,7 +573,6 @@ fn collect_sol_files(
     Ok(())
 }
 
-/// Parse one file and extract owned facts.
 fn parse_one(abs: &Path, rel: &str, options: &IndexOptions) -> Result<FileFact, String> {
     let meta = std::fs::metadata(abs).map_err(|e| format!("cannot stat: {e}"))?;
     let bytes = meta.len();
@@ -914,9 +853,6 @@ fn extract_function(
     (symbol, rw, walker.calls)
 }
 
-/// The last path segment of a user-defined type, so `BalanceSheet internal
-/// sheet` yields `BalanceSheet`. Elementary, array and mapping types yield
-/// `None`.
 fn custom_type_name(ty: &ast::Type<'_>) -> Option<String> {
     match &ty.kind {
         ast::TypeKind::Custom(path) => Some(path.last().as_str().to_string()),
@@ -937,9 +873,6 @@ fn function_id(contract: Option<&str>, kind: FunctionKind, name: &str, file: &st
     }
 }
 
-/// Walks one function body, collecting calls and every identifier it sees.
-/// Names are filtered to actual state variables during index assembly, where
-/// the full inheritance hierarchy is known.
 struct Walker<'a> {
     ctx: &'a SpanCtx,
     contract: Option<String>,
@@ -962,8 +895,6 @@ impl Walker<'_> {
         self.frames.iter().rev().any(|f| f.contains(name))
     }
 
-    /// Record an identifier in a read position. Locals and parameters declared
-    /// in an enclosing scope shadow a state variable of the same name.
     fn record_read(&mut self, name: &str) {
         if !self.shadowed(name) && !is_builtin_name(name) {
             self.reads.insert(name.to_string());
@@ -1070,9 +1001,6 @@ impl Walker<'_> {
         }
     }
 
-    /// Walk a branch or loop body. A block already opens its own scope; a
-    /// single-statement body with a declaration gets one here, so the
-    /// declaration does not leak into the rest of the function.
     fn walk_scoped(&mut self, stmt: &ast::Stmt<'_>) {
         if matches!(&stmt.kind, StmtKind::Block(_)) {
             self.walk_stmt(stmt);
@@ -1171,8 +1099,6 @@ impl Walker<'_> {
         }
     }
 
-    /// Walk a write target. `also_read` is true for compound assignment and
-    /// increment/decrement, which read the old value too.
     fn walk_lvalue(&mut self, expr: &ast::Expr<'_>, also_read: bool) {
         match &expr.kind {
             ExprKind::Ident(ident) => {
@@ -1214,7 +1140,6 @@ impl Walker<'_> {
         }
     }
 
-    /// The callee expression may itself contain calls or reads.
     fn walk_callee(&mut self, callee: &ast::Expr<'_>) {
         match &callee.kind {
             ExprKind::Ident(_) => {}
@@ -1282,7 +1207,6 @@ fn is_builtin_call(name: &str) -> bool {
     )
 }
 
-/// Language names and builtins that are never state variables.
 fn is_builtin_name(name: &str) -> bool {
     if is_elementary_type(name) {
         return true;

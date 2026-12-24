@@ -1,44 +1,17 @@
-//! PA-B4 learned ranker: fixed, versioned weights read from a data table.
-//!
-//! The table (`eval/dupbench/weights/v1.json`, schema
-//! [`RANKER_WEIGHTS_SCHEMA`]) records the feature names, the per-feature
-//! transform, the standardisation statistics fitted on the Dup-Bench train
-//! split, and the logistic-regression coefficients. Inference is one dot
-//! product per candidate: deterministic, offline, no model runtime, no LLM,
-//! no network. The training script and its seed are in
-//! `eval/dupbench/train_ranker.py`.
-//!
-//! Feature order in the file is the order the coefficients were fitted in;
-//! every entry names its raw feature, so reordering the table cannot silently
-//! misalign it. A missing (null) value is never silently zero: the table must
-//! state a `missing_value`, and the call-graph distance additionally carries
-//! a missingness indicator feature (`call_graph_distance_missing`) so the
-//! model can learn the "no path" effect. A table that omits a known feature,
-//! names an unknown one, repeats one, or leaves a null-valued feature without
-//! a `missing_value` is a usage error, not a panic.
-
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 use super::{Candidate, Features, MAX_CANDIDATE_DISTANCE, MAX_JSON_BYTES};
 
-/// Schema id of the committed weights table.
 pub const RANKER_WEIGHTS_SCHEMA: &str = "priorart.ranker-weights/v1";
 
-/// The ordering a report uses when a ranker is supplied. The previous
-/// candidate order is the tie-break, so two runs over the same inputs are
-/// still byte-identical.
 pub const RANKER_ORDERING: [&str; 2] = [
     "ranker score descending (priorart.ranker-weights/v1)",
     "previous candidate order as tie-break",
 ];
 
-/// The documented missingness value for a null call-graph distance:
-/// `MAX_CANDIDATE_DISTANCE + 1`, a value no real distance can take. The
-/// weights table records it, and the trainer writes the same constant.
 pub const CALL_GRAPH_MISSING: f64 = MAX_CANDIDATE_DISTANCE as f64 + 1.0;
 
-/// Every feature a weights table must carry, exactly once.
 pub const RANKER_FEATURE_NAMES: [&str; 13] = [
     "anchor_function_overlap.shared",
     "anchor_function_overlap.ratio",
@@ -55,33 +28,19 @@ pub const RANKER_FEATURE_NAMES: [&str; 13] = [
     "identifier_score.ranked",
 ];
 
-/// One fitted feature row.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RankerFeature {
-    /// The raw feature this row reads, by the name `priorart candidates
-    /// --json` uses (plus the derived `call_graph_distance_missing`).
     pub name: String,
-    /// The feature's declared kind (`count`, `ratio`, `distance`, `binary`
-    /// or `derived`); informational, validated only for the missingness rule.
     #[serde(default)]
     pub kind: Option<String>,
-    /// `identity` or `log1p`.
     pub transform: String,
-    /// The value substituted when the raw feature is null. Required for the
-    /// features that can be null: both overlap ratios and the distance.
     #[serde(default)]
     pub missing_value: Option<f64>,
-    /// Mean of the transformed feature over the training pairs.
     pub mean: f64,
-    /// Standard deviation over the training pairs; always > 0.
     pub scale: f64,
-    /// Logistic-regression coefficient on the standardised feature.
     pub coefficient: f64,
 }
 
-/// The whole weights table. Fields the table carries beyond what inference
-/// needs (seed, contests, selection grid, calibration) are ignored here but
-/// preserved in the committed file for reproduction.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RankerWeights {
     pub schema: String,
@@ -96,8 +55,6 @@ pub struct RankerWeights {
 }
 
 impl RankerWeights {
-    /// Validate the table against the documented rules. Every message names
-    /// the offending feature and the rule, never a panic.
     pub fn validate(&self) -> Result<(), String> {
         if self.schema != RANKER_WEIGHTS_SCHEMA {
             return Err(format!(
@@ -170,23 +127,17 @@ impl RankerWeights {
     }
 }
 
-/// A loaded, validated weights table.
 #[derive(Debug, Clone)]
 pub struct Ranker {
     weights: RankerWeights,
 }
 
 impl Ranker {
-    /// Validate and wrap a weights table. `load` is the file path; this
-    /// constructor is the same check for an in-memory table (used by tests
-    /// and available to embedders).
     pub(crate) fn from_weights(weights: RankerWeights) -> Result<Self, String> {
         weights.validate()?;
         Ok(Self { weights })
     }
 
-    /// Read and validate a weights table. A missing file, malformed JSON or
-    /// an invalid table is a usage error naming the file.
     pub fn load(path: &Path) -> Result<Self, String> {
         let meta = crate::dossier::import::require_regular_file_from(path, "ranker weights")?;
         if meta.len() > MAX_JSON_BYTES {
@@ -208,13 +159,10 @@ impl Ranker {
         Self::from_weights(weights).map_err(|e| format!("{}: {e}", path.display()))
     }
 
-    /// The weights as loaded (validated).
     pub fn weights(&self) -> &RankerWeights {
         &self.weights
     }
 
-    /// The logit score of one candidate. Infallible: `load` validated the
-    /// table, and every raw feature is derived from the candidate struct.
     pub fn score(&self, candidate: &Candidate) -> f64 {
         let mut z = self.weights.intercept;
         for feature in &self.weights.features {
@@ -254,7 +202,6 @@ fn raw_value(feature: &RankerFeature, f: &Features) -> f64 {
     }
 }
 
-/// A boolean feature as 0.0 / 1.0.
 fn indicator(value: bool) -> f64 {
     if value {
         1.0

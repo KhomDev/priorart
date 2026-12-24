@@ -1,10 +1,3 @@
-//! Replays the fuzz seeds through every fuzz target, on every `cargo test`.
-//!
-//! The targets are the same functions the cargo-fuzz binaries run
-//! (fuzz/src/targets.rs), compiled here by path, so this needs no nightly and
-//! no libfuzzer. It proves the seeds and a few hostile edge inputs do not
-//! panic. It does not explore new inputs: that is what the weekly fuzz job is for.
-
 #[allow(dead_code)]
 #[path = "../fuzz/src/targets.rs"]
 mod targets;

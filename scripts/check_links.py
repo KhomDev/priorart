@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""Check that relative markdown links and code paths in this repo resolve.
-
-Fails on: a relative link that points at a missing file, an absolute host path
-(/Users/..., C:\\Users\\...), and a relative link that escapes the repository.
-External http(s) links are not fetched: CI must not need the network.
-"""
-
 from __future__ import annotations
 
 import pathlib

@@ -1,24 +1,3 @@
-//! Prose anchors: a second extraction pass that runs only before a text would
-//! abstain on "no anchor".
-//!
-//! [`crate::anchors::citations`] (PA-B1) already reads backticked identifiers,
-//! `Contract.function` pairs, `function name`, `.sol` paths and GitHub URLs.
-//! When none of those resolves, this pass reads the shapes PA-B1 leaves out:
-//!
-//! 1. a bare call-shaped identifier outside backticks, `rageQuit()` or
-//!    `_checkBalances(int256 x, int256 y)`;
-//! 2. an identifier written before the word `function` or `modifier`
-//!    (`the batchMigrateFollows function`), when the identifier looks like code
-//!    (it contains `_` or a lower-to-upper case step);
-//! 3. a line reference (`line 117`, `lines 12-34`, `L117`, `L12-L34`) bound to
-//!    the one `.sol` file the same text cites. With no cited file, or with
-//!    more than one, a line reference is dropped: it never guesses a file.
-//!
-//! Every new citation goes through the same PA-B1 resolver, so a prose anchor
-//! is always the span of a parsed declaration (or a line range of a parsed
-//! file) and an unresolvable or ambiguous name still abstains. The pass is
-//! text-only, deterministic and offline.
-
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
@@ -27,8 +6,6 @@ use super::index::IndexSet;
 use super::resolve::resolve_citations;
 use super::AnchorSet;
 
-/// The shapes this pass adds, as citations. Sorted and deduplicated; the
-/// PA-B1 citations of the same text are not repeated.
 pub fn prose_citations(text: &str) -> Vec<Citation> {
     let base = citations(text);
     let mut found: Vec<Citation> = Vec::new();
@@ -101,8 +78,6 @@ pub fn prose_citations(text: &str) -> Vec<Citation> {
     found
 }
 
-/// Two prose citations name the same thing: same kind, symbol, file and
-/// line range. The raw spelling and the repo hint do not count.
 fn same_citation(a: &Citation, b: &Citation) -> bool {
     a.kind == b.kind
         && a.symbol == b.symbol
@@ -111,9 +86,6 @@ fn same_citation(a: &Citation, b: &Citation) -> bool {
         && a.line_end == b.line_end
 }
 
-/// Resolve `text` with PA-B1, and only when that yields no anchor, again with
-/// the prose citations added. A text that already has an anchor is returned
-/// exactly as [`crate::anchors::resolve_text`] returns it.
 pub fn resolve_text_with_prose(text: &str, index: &IndexSet) -> AnchorSet {
     let base = super::resolve_text(text, index);
     if !base.anchors.is_empty() || index.repos.is_empty() {
@@ -132,7 +104,6 @@ pub fn resolve_text_with_prose(text: &str, index: &IndexSet) -> AnchorSet {
 
 // ------------------------------------------------------------------ helpers
 
-/// What a citation names: symbol, file and line range.
 type CitedKey = (Option<String>, Option<String>, Option<u32>, Option<u32>);
 
 fn cited_key(c: &Citation) -> CitedKey {
@@ -152,19 +123,14 @@ fn identifier(raw: &str, name: &str) -> Citation {
     }
 }
 
-/// A name that can be a declared function: an identifier of 3+ characters
-/// that is not a Solidity keyword or builtin.
 fn callable_name(name: &str) -> bool {
     name.len() >= 3 && is_ident_name(name) && !is_builtin_name(name)
 }
 
-/// `token(s)`, `user(es)`: an English plural marker, not a call.
 fn plural_marker(args: &str) -> bool {
     matches!(args.trim(), "s" | "es" | "S" | "ES")
 }
 
-/// An identifier that reads as code rather than an English word: it contains
-/// an underscore, or a lowercase letter followed by an uppercase one.
 fn looks_like_code(name: &str) -> bool {
     if name.contains('_') {
         return true;
@@ -175,9 +141,6 @@ fn looks_like_code(name: &str) -> bool {
         .any(|w| w[0].is_ascii_lowercase() && w[1].is_ascii_uppercase())
 }
 
-/// Every `line N`, `lines N-M`, `lines N to M`, `LN` and `LN-LM` reference,
-/// with a 1-based, ordered range. `L` forms need two or more digits, so QA
-/// labels such as `L4` or `[L-01]` are not read as lines.
 fn line_references(text: &str) -> Vec<(String, u32, u32)> {
     let mut out = Vec::new();
     if let Some(re) = line_word_re() {

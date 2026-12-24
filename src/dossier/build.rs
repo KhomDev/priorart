@@ -1,16 +1,9 @@
-//! Assemble and write one dossier.
-//!
-//! The output is deterministic: sources sorted by path, items in document
-//! order, ids assigned from those orders, and no wall-clock field anywhere. Two
-//! builds over the same folder are byte-identical, which a test asserts.
-
 use crate::dossier::import::{self, ImportOptions, Imported};
 use crate::dossier::load::MAX_DOSSIER_BYTES;
 use crate::model::{Dossier, ToolInfo, DOSSIER_SCHEMA};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// One finished build.
 #[derive(Debug)]
 pub struct BuildOutcome {
     pub dossier: Dossier,
@@ -18,11 +11,6 @@ pub struct BuildOutcome {
     pub notes: Vec<String>,
 }
 
-/// Build a dossier from a program folder and write it, with the default
-/// options (pdftotext enabled as a fallback).
-///
-/// `out` overrides the output file; the default is
-/// `<program-dir>/<program-id>.dossier`.
 pub fn build(
     program_dir: &Path,
     out: Option<&Path>,
@@ -31,7 +19,6 @@ pub fn build(
     build_with_options(program_dir, out, program_id, &ImportOptions::default())
 }
 
-/// Build a dossier with explicit import options.
 pub fn build_with_options(
     program_dir: &Path,
     out: Option<&Path>,
@@ -66,16 +53,10 @@ pub fn build_with_options(
     })
 }
 
-/// Serialise and write, atomically: a partial dossier is never left behind.
-///
-/// The serialized body is checked against the same limit `check` applies
-/// before the file is written, so a dossier this build writes can be read.
 pub fn write_dossier(dossier: &Dossier, path: &Path) -> Result<(), String> {
     write_dossier_with_limit(dossier, path, MAX_DOSSIER_BYTES)
 }
 
-/// The write path with an explicit limit, so a test can exercise the real
-/// call site without building a 64 MiB dossier.
 fn write_dossier_with_limit(dossier: &Dossier, path: &Path, limit: u64) -> Result<(), String> {
     let body = crate::render::json::pretty(dossier)?;
     check_dossier_body_size(body.len() as u64, path, limit)?;

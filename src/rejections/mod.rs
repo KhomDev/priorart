@@ -1,10 +1,3 @@
-//! The rejection dataset shipped as data: rows, columns, licence and summary
-//! keys unchanged from rejection-taxonomy v0.6.1 (data byte-identical to
-//! v0.6.0).
-//!
-//! priorart uses this as the descriptive layer - the vocabulary the mechanism
-//! estimates are keyed to - never as headline evidence.
-
 use serde_json::Value;
 
 pub const SUMMARY_JSON: &str = include_str!("../../data/rejections/summary.json");
@@ -33,7 +26,6 @@ pub fn u64_field(value: &Value, key: &str) -> u64 {
     value.get(key).and_then(Value::as_u64).unwrap_or(0)
 }
 
-/// The number of data rows in the CSV (header excluded).
 pub fn row_count() -> usize {
     REJECTIONS_CSV
         .lines()
@@ -42,7 +34,6 @@ pub fn row_count() -> usize {
         - 1
 }
 
-/// The CSV header columns, in file order.
 pub fn columns() -> Vec<&'static str> {
     REJECTIONS_CSV
         .lines()

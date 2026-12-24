@@ -1,10 +1,3 @@
-//! Unit tests for candidate generation and features.
-//!
-//! The feature-value tests build anchors and a call graph by hand, so the
-//! expected numbers are exact and do not depend on `solar`. The rule tests run
-//! over `tests/fixtures/candidates-repo`, a six-function Solidity fixture whose
-//! call graph is `entry -> middle -> leaf`.
-
 use super::*;
 use crate::anchors::SymbolInfo;
 use crate::taxonomy::{Match as TaxonomyMatch, Span as TaxonomySpan, TAXONOMY_SCHEMA};

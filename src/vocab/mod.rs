@@ -1,12 +1,3 @@
-//! The compiled vocabularies: 5 payout tier shapes, 14 exclusion clause
-//! classes, and the gate cross-reference.
-//!
-//! The YAML is moved verbatim from bounty-economics v0.6.1 (MIT) and compiled
-//! into the binary with `include_str!`, so the vocabulary cannot drift from the
-//! code and the tool needs no data directory at runtime. The one edited file is
-//! `gate-crossref.yaml`: its rows named viability-gate's P1-P22 engine, which
-//! priorart deletes, so those rows are gone. See docs/vocab.md.
-
 use crate::model::GateSpec;
 use serde::Deserialize;
 use std::sync::OnceLock;
@@ -15,9 +6,7 @@ pub const TIER_SHAPES_YAML: &str = include_str!("../../vocab/tier-shapes.yaml");
 pub const CLAUSE_CLASSES_YAML: &str = include_str!("../../vocab/clause-classes.yaml");
 pub const GATE_CROSSREF_YAML: &str = include_str!("../../vocab/gate-crossref.yaml");
 
-/// The number of tier shapes the taxonomy must contain.
 pub const TIER_SHAPES: usize = 5;
-/// The number of exclusion clause classes the taxonomy must contain.
 pub const CLAUSE_CLASSES: usize = 14;
 
 #[derive(Debug, Clone, Deserialize, serde::Serialize)]
@@ -114,13 +103,10 @@ pub fn clause_class(id: &str) -> Option<&'static ClauseClass> {
     clause_classes().iter().find(|c| c.id == id)
 }
 
-/// The floor a tier shape implies, as a severity. `unknown` implies none.
 pub fn floor_of_shape(shape: &str) -> Option<&'static str> {
     tier_shape(shape).and_then(|s| s.floor.as_deref())
 }
 
-/// Normalise a clause for comparison: lowercase, hyphens to spaces, collapsed
-/// whitespace.
 fn norm(s: &str) -> String {
     s.to_lowercase()
         .replace(['-', '\u{2013}', '/'], " ")
@@ -129,8 +115,6 @@ fn norm(s: &str) -> String {
         .join(" ")
 }
 
-/// Keywords per class, used when the taxonomy's own wording does not appear
-/// verbatim. Normalised the same way as the clause.
 const CLASS_KEYWORDS: [(&str, &[&str]); 14] = [
     ("privileged_role", &["privileged", "centralization"]),
     (
@@ -254,12 +238,6 @@ const CLASS_KEYWORDS: [(&str, &[&str]); 14] = [
     ),
 ];
 
-/// Classify a verbatim out-of-scope clause into a clause class.
-///
-/// Order: the taxonomy's own typical wording, then its suggested_pattern regex,
-/// then a documented keyword table. Unclassified stays None, and the clause
-/// text is always shown beside the classification. A match is a prompt to read
-/// the clause, never a verdict.
 pub fn classify_clause(clause: &str) -> Option<&'static str> {
     let clause_norm = norm(clause);
     if clause_norm.is_empty() {
@@ -292,22 +270,18 @@ pub fn classify_clause(clause: &str) -> Option<&'static str> {
     None
 }
 
-/// The tier-shape ids, in taxonomy order (narrowest floor first).
 pub fn tier_shape_ids() -> Vec<&'static str> {
     tier_shapes().iter().map(|s| s.id.as_str()).collect()
 }
 
-/// The clause-class ids, in taxonomy order.
 pub fn clause_class_ids() -> Vec<&'static str> {
     clause_classes().iter().map(|c| c.id.as_str()).collect()
 }
 
-/// Is this a gate id priorart implements?
 pub fn is_gate(id: &str) -> bool {
     crate::model::GATES.iter().any(|g| g.id == id)
 }
 
-/// Find a gate spec by id.
 pub fn gate(id: &str) -> Option<&'static GateSpec> {
     crate::model::GATES.iter().find(|g| g.id == id)
 }

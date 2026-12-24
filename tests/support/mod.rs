@@ -1,17 +1,9 @@
-//! Shared helpers for the integration tests.
-//!
-//! Deliberately dependency-free: a temp-directory helper, a binary runner and a
-//! small JSON-Schema subset validator. The validator covers exactly the
-//! keywords the three shipped schemas use, so "the schema is enforced" is a
-//! test, not a promise.
-
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
-/// A fresh directory under the system temp dir, removed on drop.
 pub struct TempDir {
     path: PathBuf,
 }
@@ -34,7 +26,6 @@ impl TempDir {
         self.path.join(rel)
     }
 
-    /// The directory itself, for `run_in` and direct filesystem calls.
     #[allow(dead_code)]
     pub fn path(&self) -> &Path {
         &self.path
@@ -84,12 +75,10 @@ impl Drop for TempDir {
     }
 }
 
-/// The crate directory, so tests can point at the committed fixtures.
 pub fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-/// Run the binary with arguments, from the crate directory.
 pub struct Run {
     pub code: i32,
     pub stdout: String,
@@ -113,19 +102,12 @@ pub fn run_in(dir: &Path, args: &[&str]) -> Run {
     }
 }
 
-/// Read a shipped schema.
 pub fn schema(name: &str) -> serde_json::Value {
     let path = manifest_dir().join("schemas").join(name);
     let text = std::fs::read_to_string(&path).expect("read schema");
     serde_json::from_str(&text).expect("schema is JSON")
 }
 
-/// Minimal JSON-Schema (draft 2020-12 subset) validation.
-///
-/// Supported: type (string or array), required, properties,
-/// additionalProperties:false, items, enum, const, pattern, minLength,
-/// minimum, minItems. $schema, $id, title, description and format are ignored
-/// (format is documentation for a reader, not a check this test makes).
 pub fn validate(schema: &serde_json::Value, instance: &serde_json::Value) -> Vec<String> {
     let mut errors = Vec::new();
     check(schema, instance, "$", &mut errors);
@@ -223,14 +205,6 @@ fn check(
     }
 }
 
-/// Write a stand-in for pdftotext whose body is a shell script, and return the
-/// directory to put first on PATH.
-///
-/// On Unix the stand-in is `pdftotext`, an executable script. Windows cannot
-/// execute a shell script, so the stand-in is `pdftotext.bat`, which runs
-/// `pdftotext.sh` under bash, as realism-gate's fake forge does. The script is
-/// written under a temporary name and renamed into place, so nothing executes
-/// a file that is still open for writing.
 #[allow(dead_code)]
 pub fn fake_pdftotext(dir: &Path, body: &str) -> PathBuf {
     std::fs::create_dir_all(dir).expect("create fake bin dir");
@@ -270,7 +244,6 @@ pub fn fake_pdftotext(dir: &Path, body: &str) -> PathBuf {
     }
 }
 
-/// The current PATH with `dir` in front, for a child process.
 #[allow(dead_code)]
 pub fn path_with_first(dir: &Path) -> std::ffi::OsString {
     let rest = std::env::var_os("PATH").unwrap_or_default();

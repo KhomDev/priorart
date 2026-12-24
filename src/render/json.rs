@@ -1,6 +1,3 @@
-//! JSON output. One pretty-printer, one trailing newline, so a file written
-//! by the tool is byte-stable and diffable.
-
 use serde::Serialize;
 
 pub fn pretty<T: Serialize>(value: &T) -> Result<String, String> {

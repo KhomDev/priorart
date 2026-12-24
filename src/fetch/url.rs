@@ -1,26 +1,9 @@
-//! URL checks for `priorart fetch` and for resolving an `<a href>` against a
-//! fetched page's final URL.
-//!
-//! Nothing here opens a socket. `std::net` is not used: an IP literal is
-//! recognised from the host text, so the no-socket scan stays empty.
-
-/// How many redirects `fetch` will follow. The next response must not itself
-/// be a redirect.
 pub const MAX_REDIRECTS: usize = 5;
 
-/// Body cap for one response. One byte over is refused and nothing is saved.
 pub const MAX_BODY_BYTES: usize = 16 * 1024 * 1024;
 
-/// Connect, read, write and overall deadline for one GET.
 pub const TIMEOUT_SECS: u64 = 30;
 
-/// Accept a URL `priorart fetch` is allowed to request.
-///
-/// HTTPS only. `http:`, `file:` and every other scheme are rejected, as are
-/// userinfo, IP-literal hosts (dotted IPv4, bracketed IPv6, an all-digit
-/// host, a `0x` host) and `localhost` (including `*.localhost`). DNS is not
-/// consulted: a name that later resolves to a private address is not rejected
-/// here.
 pub fn validate_fetch_url(raw: &str) -> Result<(), String> {
     let url = raw.trim();
     if url.is_empty() {
@@ -77,8 +60,6 @@ pub fn validate_fetch_url(raw: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// True when `host` is an IP literal: dotted IPv4, bracketed or bare IPv6, an
-/// all-digit host, or a `0x` hex host.
 pub fn is_ip_literal(host: &str) -> bool {
     let host = host.trim();
     if host.is_empty() {
@@ -119,9 +100,6 @@ fn is_localhost(host: &str) -> bool {
     host == "localhost" || host.ends_with(".localhost")
 }
 
-/// Join `href` onto `base` when `href` is relative. An absolute `href` is
-/// returned unchanged apart from tracking parameters. A relative `href` with
-/// no base is returned unchanged (still relative).
 pub fn resolve_link(base: Option<&str>, href: &str) -> Option<String> {
     let href = href.trim();
     if href.is_empty() {
@@ -145,7 +123,6 @@ pub fn resolve_link(base: Option<&str>, href: &str) -> Option<String> {
     Some(strip_tracking(&join_url(base, href)))
 }
 
-/// Drop query keys whose names start with `utm_`. The fragment is kept.
 pub fn strip_tracking(url: &str) -> String {
     let (before_frag, frag) = match url.split_once('#') {
         Some((a, b)) => (a, Some(b)),
@@ -300,8 +277,6 @@ fn check_port(port: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// A GitHub repository, tree or blob URL. Marketing paths (`/topics`,
-/// `/features`, …) are not code.
 pub fn is_github_code_url(url: &str) -> bool {
     let Some((_, rest)) = split_scheme(url) else {
         return false;
@@ -360,8 +335,6 @@ fn github_meta_owner(owner: &str) -> bool {
     )
 }
 
-/// An explorer URL whose path carries a 20-byte account (`/address/0x`… or
-/// `/token/0x`…).
 pub fn is_explorer_address_url(url: &str) -> bool {
     let lower = url.to_ascii_lowercase();
     for marker in ["/address/0x", "/token/0x"] {
@@ -378,7 +351,6 @@ pub fn is_explorer_address_url(url: &str) -> bool {
     false
 }
 
-/// True when `text` contains a GitHub code URL or an explorer address URL.
 pub fn contains_scope_target(text: &str) -> bool {
     for url in http_urls(text) {
         let url = strip_tracking(&url);

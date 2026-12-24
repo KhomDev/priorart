@@ -1,6 +1,3 @@
-//! The command line. Every flag here is documented in docs/cli.md, and every
-//! command and exit code is exercised by tests/cli.rs.
-
 use crate::anchors::{bench, parse_repo, resolve_text, BenchOptions, IndexOptions, IndexSet};
 use crate::candidates;
 use crate::check;
@@ -43,153 +40,165 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Fetch HTTPS program pages into a program folder. The only networked command.
+    #[command(
+        about = "Fetch HTTPS program pages into a program folder. The only networked command"
+    )]
     Fetch {
-        /// Page URL. Repeat for several pages; one GET each, no crawling.
+        #[arg(help = "Page URL. Repeat for several pages; one GET each, no crawling")]
         #[arg(required = true, value_name = "URL")]
         urls: Vec<String>,
-        /// Program folder to write into (default: the current directory)
+        #[arg(help = "Program folder to write into (default: the current directory)")]
         #[arg(long, value_name = "DIR")]
         dir: Option<PathBuf>,
-        /// Overwrite a page this command already saved. Never overwrites scope.md.
+        #[arg(help = "Overwrite a page this command already saved. Never overwrites scope.md")]
         #[arg(long)]
         force: bool,
     },
-    /// Build one deterministic dossier from a folder of saved, offline inputs
+    #[command(about = "Build one deterministic dossier from a folder of saved, offline inputs")]
     Build {
-        /// Folder holding scope.md, known-issues.*, audits/* and optional program.yaml
+        #[arg(
+            help = "Folder holding scope.md, known-issues.*, audits/* and optional program.yaml"
+        )]
         program_dir: PathBuf,
-        /// Output file (default: <program-dir>/<program-id>.dossier)
+        #[arg(help = "Output file (default: <program-dir>/<program-id>.dossier)")]
         #[arg(long, value_name = "FILE")]
         out: Option<PathBuf>,
-        /// Program id override (default: program.yaml id, else the folder name)
+        #[arg(help = "Program id override (default: program.yaml id, else the folder name)")]
         #[arg(long, value_name = "ID")]
         program: Option<String>,
-        /// Print the dossier JSON to stdout instead of the summary
+        #[arg(help = "Print the dossier JSON to stdout instead of the summary")]
         #[arg(long)]
         json: bool,
-        /// Never run pdftotext: a PDF the built-in scrape cannot read is
-        /// reported unread, so poppler never parses an untrusted file
+        #[arg(
+            help = "Never run pdftotext: a PDF the built-in scrape cannot read is reported unread, so poppler never parses an untrusted file"
+        )]
         #[arg(long)]
         no_pdftotext: bool,
     },
-    /// Report quoted evidence for one finding against a dossier
+    #[command(about = "Report quoted evidence for one finding against a dossier")]
     Check {
-        /// The finding to check, as markdown
+        #[arg(help = "The finding to check, as markdown")]
         finding: PathBuf,
-        /// Dossier built by priorart build (default: the single .dossier beside the finding)
+        #[arg(
+            help = "Dossier built by priorart build (default: the single .dossier beside the finding)"
+        )]
         #[arg(long, value_name = "FILE")]
         dossier: Option<PathBuf>,
-        /// How many ranked prior items to show
+        #[arg(help = "How many ranked prior items to show")]
         #[arg(long, value_name = "N", default_value_t = DEFAULT_TOP_K)]
         top_k: usize,
-        /// Print priorart.check/v1 JSON instead of text
+        #[arg(help = "Print priorart.check/v1 JSON instead of text")]
         #[arg(long)]
         json: bool,
-        /// Exit 1 when any exclusion clause class matches
+        #[arg(help = "Exit 1 when any exclusion clause class matches")]
         #[arg(long)]
         fail_on_excluded: bool,
-        /// Exit 1 when the claimed severity is below the program's floor
+        #[arg(help = "Exit 1 when the claimed severity is below the program's floor")]
         #[arg(long)]
         fail_on_unpayable: bool,
     },
-    /// Validate a private program ledger against schema v1
+    #[command(about = "Validate a private program ledger against schema v1")]
     Ledger {
         #[command(subcommand)]
         action: LedgerAction,
     },
-    /// Inspect the compiled vocabularies
+    #[command(about = "Inspect the compiled vocabularies")]
     Vocab {
         #[command(subcommand)]
         action: VocabAction,
     },
-    /// Scaffold a program folder that priorart build can read
+    #[command(about = "Scaffold a program folder that priorart build can read")]
     Init {
-        /// Folder to scaffold (default: the current directory)
+        #[arg(help = "Folder to scaffold (default: the current directory)")]
         dir: Option<PathBuf>,
-        /// Overwrite files that already exist
+        #[arg(help = "Overwrite files that already exist")]
         #[arg(long)]
         force: bool,
     },
-    /// Explain a clause class, gate or tier shape
+    #[command(about = "Explain a clause class, gate or tier shape")]
     Explain {
-        /// A clause-class id, a gate id (G1-G4) or a tier-shape id
+        #[arg(help = "A clause-class id, a gate id (G1-G4) or a tier-shape id")]
         id: String,
     },
-    /// Print the shipped rejection dataset's summary
+    #[command(about = "Print the shipped rejection dataset's summary")]
     Rejections {
         #[command(subcommand)]
         action: RejectionsAction,
     },
-    /// Resolve the code a finding cites to spans in an audited repository
+    #[command(about = "Resolve the code a finding cites to spans in an audited repository")]
     Anchors {
         #[command(subcommand)]
         action: AnchorsAction,
     },
-    /// Classify finding or prior-item text into the mechanism taxonomy
+    #[command(about = "Classify finding or prior-item text into the mechanism taxonomy")]
     Taxonomy {
         #[command(subcommand)]
         action: TaxonomyAction,
     },
-    /// List prior items that share an anchor, a call-graph neighbour or a
-    /// mechanism in the same contract with a finding
+    #[command(
+        about = "List prior items that share an anchor, a call-graph neighbour or a mechanism in the same contract with a finding"
+    )]
     Candidates {
-        /// The finding to generate candidates for, as markdown
+        #[arg(help = "The finding to generate candidates for, as markdown")]
         #[arg(value_name = "FINDING")]
         finding: Option<PathBuf>,
-        /// A .dossier, a directory of .md/.txt prior items, or a prepared corpus JSON
+        #[arg(help = "A .dossier, a directory of .md/.txt prior items, or a prepared corpus JSON")]
         #[arg(long, value_name = "PATH")]
         corpus: Option<PathBuf>,
-        /// Write a prepared corpus to FILE and stop; omit the finding
+        #[arg(help = "Write a prepared corpus to FILE and stop; omit the finding")]
         #[arg(long, value_name = "FILE")]
         prepare: Option<PathBuf>,
-        /// Repository root to index; repeat for several checkouts
+        #[arg(help = "Repository root to index; repeat for several checkouts")]
         #[arg(long = "repo", value_name = "DIR")]
         repos: Vec<PathBuf>,
-        /// Repository index JSON written by `priorart anchors index --json`; repeatable
+        #[arg(
+            help = "Repository index JSON written by `priorart anchors index --json`; repeatable"
+        )]
         #[arg(long = "index", value_name = "FILE")]
         indexes: Vec<PathBuf>,
-        /// Repository id, `owner/name` (single --repo runs only)
+        #[arg(help = "Repository id, `owner/name` (single --repo runs only)")]
         #[arg(long, value_name = "ID")]
         repo_id: Option<String>,
-        /// Pinned commit the checkout is at (single --repo runs only)
+        #[arg(help = "Pinned commit the checkout is at (single --repo runs only)")]
         #[arg(long, value_name = "SHA", default_value = "")]
         commit: String,
-        /// How many candidates to show
+        #[arg(help = "How many candidates to show")]
         #[arg(long, value_name = "N", default_value_t = candidates::DEFAULT_TOP_K)]
         top_k: usize,
-        /// Prior item id to leave out; repeatable
+        #[arg(help = "Prior item id to leave out; repeatable")]
         #[arg(long = "exclude", value_name = "ID")]
         exclude: Vec<String>,
-        /// Score candidates with a committed ranker weights table (JSON) and
-        /// order by score descending; the default order breaks ties
+        #[arg(
+            help = "Score candidates with a committed ranker weights table (JSON) and order by score descending; the default order breaks ties"
+        )]
         #[arg(long, value_name = "FILE")]
         ranker: Option<PathBuf>,
-        /// Report the calibrated "shares a root cause" alarm from a committed
-        /// calibration table (JSON); requires --ranker
+        #[arg(
+            help = "Report the calibrated \"shares a root cause\" alarm from a committed calibration table (JSON); requires --ranker"
+        )]
         #[arg(long, value_name = "FILE")]
         alarm: Option<PathBuf>,
-        /// Before abstaining on "no anchor", also read bare calls (`name()`),
-        /// `name function` phrases and line references from the prose; applies
-        /// to the finding and to prior items (including --prepare)
+        #[arg(
+            help = "Before abstaining on \"no anchor\", also read bare calls (`name()`), `name function` phrases and line references from the prose; applies to the finding and to prior items (including --prepare)"
+        )]
         #[arg(long)]
         prose_anchors: bool,
-        /// Print priorart.candidates/v1 JSON
+        #[arg(help = "Print priorart.candidates/v1 JSON")]
         #[arg(long)]
         json: bool,
     },
-    /// What the gates check, on one page
+    #[command(about = "What the gates check, on one page")]
     Rules,
 }
 
 #[derive(Subcommand)]
 enum TaxonomyAction {
-    /// Extract root-cause, impact and asset classes from one or more text files
+    #[command(about = "Extract root-cause, impact and asset classes from one or more text files")]
     Classify {
-        /// UTF-8 text files to classify
+        #[arg(help = "UTF-8 text files to classify")]
         #[arg(value_name = "FILE", required = true)]
         files: Vec<PathBuf>,
-        /// Print priorart.taxonomy-classify/v1 JSON
+        #[arg(help = "Print priorart.taxonomy-classify/v1 JSON")]
         #[arg(long)]
         json: bool,
     },
@@ -197,57 +206,62 @@ enum TaxonomyAction {
 
 #[derive(Subcommand)]
 enum AnchorsAction {
-    /// Parse a Solidity repository and print its contracts, functions, state
-    /// variables, call graph and read/write sets
+    #[command(
+        about = "Parse a Solidity repository and print its contracts, functions, state variables, call graph and read/write sets"
+    )]
     Index {
-        /// Repository root
+        #[arg(help = "Repository root")]
         repo: PathBuf,
-        /// Repository id, `owner/name` (default: the directory name)
+        #[arg(help = "Repository id, `owner/name` (default: the directory name)")]
         #[arg(long, value_name = "ID")]
         repo_id: Option<String>,
-        /// Pinned commit the checkout is at
+        #[arg(help = "Pinned commit the checkout is at")]
         #[arg(long, value_name = "SHA", default_value = "")]
         commit: String,
-        /// Print the index JSON
+        #[arg(help = "Print the index JSON")]
         #[arg(long)]
         json: bool,
     },
-    /// Resolve every code citation in one finding or prior-item text
+    #[command(about = "Resolve every code citation in one finding or prior-item text")]
     Resolve {
-        /// Repository root; repeat for several checkouts
+        #[arg(help = "Repository root; repeat for several checkouts")]
         #[arg(long = "repo", value_name = "DIR", required = true)]
         repos: Vec<PathBuf>,
-        /// Repository id, `owner/name` (single-repository runs only)
+        #[arg(help = "Repository id, `owner/name` (single-repository runs only)")]
         #[arg(long, value_name = "ID")]
         repo_id: Option<String>,
-        /// Pinned commit the checkout is at
+        #[arg(help = "Pinned commit the checkout is at")]
         #[arg(long, value_name = "SHA", default_value = "")]
         commit: String,
-        /// Text file to resolve
+        #[arg(help = "Text file to resolve")]
         #[arg(long, value_name = "FILE")]
         text_file: PathBuf,
-        /// Print priorart.anchors/v1 JSON
+        #[arg(help = "Print priorart.anchors/v1 JSON")]
         #[arg(long)]
         json: bool,
     },
-    /// Measure code-citation resolution over the DEV corpora under eval/benchmark
+    #[command(
+        about = "Measure code-citation resolution over the DEV corpora under eval/benchmark"
+    )]
     Bench {
-        /// Benchmark root (the directory holding tapioca's and the five corpus directories)
+        #[arg(
+            help = "Benchmark root (the directory holding tapioca's and the five corpus directories)"
+        )]
         #[arg(long, value_name = "DIR", default_value = "eval/benchmark")]
         benchmark_root: PathBuf,
-        /// Fetch cache root written by eval/benchmark/fetch.py
+        #[arg(help = "Fetch cache root written by eval/benchmark/fetch.py")]
         #[arg(long, value_name = "DIR")]
         cache_root: PathBuf,
-        /// Directory holding one checkout per corpus: <sources-root>/<corpus>/
+        #[arg(help = "Directory holding one checkout per corpus: <sources-root>/<corpus>/")]
         #[arg(long, value_name = "DIR")]
         sources_root: PathBuf,
-        /// Corpus to measure; repeat to override the default six
+        #[arg(help = "Corpus to measure; repeat to override the default six")]
         #[arg(long = "corpus", value_name = "NAME")]
         corpora: Vec<String>,
-        /// Accept a checkout whose git HEAD is not the pinned commit
+        #[arg(help = "Accept a checkout whose git HEAD is not the pinned commit")]
         #[arg(long)]
         allow_unverified_commit: bool,
-        /// Print priorart.anchors-bench/v1 JSON
+        #[arg(help = "Print priorart.anchors-bench/v1 JSON")]
         #[arg(long)]
         json: bool,
     },
@@ -255,20 +269,20 @@ enum AnchorsAction {
 
 #[derive(Subcommand)]
 enum LedgerAction {
-    /// Validate one or more ledger YAML files
+    #[command(about = "Validate one or more ledger YAML files")]
     Validate {
-        /// Ledger files; a shell glob works
+        #[arg(help = "Ledger files; a shell glob works")]
         ledgers: Vec<PathBuf>,
-        /// Print the report as JSON
+        #[arg(help = "Print the report as JSON")]
         #[arg(long)]
         json: bool,
-        /// Treat warnings as errors
+        #[arg(help = "Treat warnings as errors")]
         #[arg(long)]
         strict: bool,
-        /// Relax the placeholder-host check (auto for *.example.yaml)
+        #[arg(help = "Relax the placeholder-host check (auto for *.example.yaml)")]
         #[arg(long)]
         example_mode: bool,
-        /// Print the shipped vocabularies instead of validating
+        #[arg(help = "Print the shipped vocabularies instead of validating")]
         #[arg(long)]
         taxonomy: bool,
     },
@@ -276,17 +290,17 @@ enum LedgerAction {
 
 #[derive(Subcommand)]
 enum VocabAction {
-    /// List the 5 tier shapes, 14 clause classes and the gate cross-reference
+    #[command(about = "List the 5 tier shapes, 14 clause classes and the gate cross-reference")]
     List {
-        /// Print JSON instead of text
+        #[arg(help = "Print JSON instead of text")]
         #[arg(long)]
         json: bool,
     },
-    /// Show one vocabulary in full: tier-shapes, clause-classes or gate-crossref
+    #[command(about = "Show one vocabulary in full: tier-shapes, clause-classes or gate-crossref")]
     Show {
-        /// tier-shapes | clause-classes | gate-crossref
+        #[arg(help = "tier-shapes | clause-classes | gate-crossref")]
         name: String,
-        /// Print JSON instead of text
+        #[arg(help = "Print JSON instead of text")]
         #[arg(long)]
         json: bool,
     },
@@ -294,9 +308,9 @@ enum VocabAction {
 
 #[derive(Subcommand)]
 enum RejectionsAction {
-    /// Print the dataset summary: totals, triage, gates, provenance
+    #[command(about = "Print the dataset summary: totals, triage, gates, provenance")]
     Summary {
-        /// Print the dataset JSON (summary.json plus provenance) instead of text
+        #[arg(help = "Print the dataset JSON (summary.json plus provenance) instead of text")]
         #[arg(long)]
         json: bool,
     },
@@ -585,11 +599,6 @@ fn repo_id_from_dir(repo: &Path) -> String {
         .unwrap_or_else(|| "repository".to_string())
 }
 
-/// `priorart taxonomy classify <file>... [--json]`.
-///
-/// The extractor is pure; this handler is the only place that reads a file.
-/// A non-regular file, a non-UTF-8 file or a file over the cap is a usage
-/// error that names the reason, never a panic and never a partial result.
 fn run_taxonomy_classify(files: &[PathBuf], as_json: bool) -> Result<ExitCode, String> {
     if files.is_empty() {
         return Err("at least one text file is required".to_string());
@@ -641,13 +650,6 @@ fn run_taxonomy_classify(files: &[PathBuf], as_json: bool) -> Result<ExitCode, S
     Ok(ExitCode::SUCCESS)
 }
 
-/// `priorart candidates ...`.
-///
-/// Two modes share one command: with a finding, generate candidates against a
-/// corpus; with `--prepare FILE`, resolve and classify the corpus once and
-/// write the cache. The finding and its corpus are both required in the first
-/// mode; the second takes no finding. A bad combination is a usage error, not
-/// a guess.
 #[allow(clippy::too_many_arguments)]
 fn run_candidates(
     finding: Option<&Path>,
@@ -797,8 +799,6 @@ fn run_candidates(
     Ok(ExitCode::SUCCESS)
 }
 
-/// Resolve `--repo` checkouts and `--index` files into one index set, with the
-/// same single-repository rules as `anchors resolve`.
 fn build_candidate_index(
     repos: &[PathBuf],
     indexes: &[PathBuf],
@@ -970,7 +970,6 @@ fn run_ledger(
     })
 }
 
-/// Re-exported so the binary and integration tests agree on the usage exit.
 pub const USAGE_EXIT: u8 = crate::error::USAGE_EXIT;
 
 #[cfg(test)]

@@ -1,8 +1,3 @@
-//! `priorart fetch` policy, without the network.
-//!
-//! URL rejection is checked in the binary. The redirect, cap and file-writing
-//! cases live in `src/fetch` and use an injected transport.
-
 #[allow(dead_code)]
 mod support;
 

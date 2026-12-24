@@ -1,11 +1,4 @@
 #![forbid(unsafe_code)]
-//! MCP stdio server (`io.github.KhomDev/priorart`). See `src/mcp.rs` for the
-//! tools and the transport.
-//!
-//! priorart is `PRIORART_BIN` when set, else a sibling of this
-//! executable, else `priorart` on `PATH`. The operator, not the client,
-//! sets two limits: `PRIORART_MCP_ROOT` (every path argument must resolve
-//! inside it) and `PRIORART_MCP_TIMEOUT_SECS` (default 120, 1 to 3600).
 
 use priorart::mcp::{self, Policy, Ran};
 use std::io::{BufRead, Write};

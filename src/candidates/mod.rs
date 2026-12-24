@@ -1,35 +1,3 @@
-//! Candidate generation and pairwise features.
-//!
-//! Given one finding and a corpus of prior items (an audit report, a known-issue
-//! list, or the judged findings of the same contest), this module answers a
-//! narrower question than [`crate::matching`]: which prior items are *worth
-//! reading* against this finding?
-//!
-//! A prior item is a candidate only when the finding and the item share
-//! something structural:
-//!
-//! - a function anchor ([`AnchorKind::Function`]);
-//! - a state-variable anchor ([`AnchorKind::StateVar`]);
-//! - a call-graph neighbour within two edges of a function anchor; or
-//! - the same root-cause class (from [`crate::taxonomy`]) and an anchor in the
-//!   same contract.
-//!
-//! Shared identifiers alone never make a candidate. The existing identifier
-//! matcher ([`crate::matching`]) is imported read-only as one *feature* per
-//! pair, so the reader can see how today's score compares with the structural
-//! evidence; it never admits a pair.
-//!
-//! Every pair carries six named features: function-anchor overlap, state-anchor
-//! overlap, call-graph distance, mechanism match, impact match and the
-//! identifier score. The ordering of the returned candidates is a fixed key
-//! (see [`ORDERING`]), so two runs over the same inputs are byte-identical.
-//!
-//! When the finding cannot be compared - the corpus is empty, no repository
-//! index was supplied for a text that cites code, no anchor resolved, no
-//! mechanism was asserted, or nothing qualified - the report abstains with a
-//! reason. An empty candidate list without a reason would be indistinguishable
-//! from "no prior art exists", which this module never claims.
-
 mod alarm;
 mod corpus;
 mod ranker;
@@ -52,26 +20,15 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
 
-/// Schema id for `priorart candidates ... --json`.
 pub const CANDIDATES_SCHEMA: &str = "priorart.candidates/v1";
-/// Schema id of a prepared corpus file (`priorart candidates --prepare`).
 pub const CANDIDATES_CORPUS_SCHEMA: &str = "priorart.candidates-corpus/v1";
-/// Schema id for the summary of the prepare step.
 pub const CANDIDATES_PREPARE_SCHEMA: &str = "priorart.candidates-prepare/v1";
-/// How many candidates the text output and JSON return unless `--top-k` says
-/// otherwise.
 pub const DEFAULT_TOP_K: usize = 20;
-/// The largest `--top-k` accepted. Larger values are a usage error, matching
-/// `priorart check`'s treatment of its own cap.
 pub const MAX_TOP_K: usize = 1_000;
-/// The furthest call-graph edge count that makes a pair a candidate.
 pub const MAX_CANDIDATE_DISTANCE: u32 = 2;
-/// The largest prior-item text this module reads, matching the finding cap.
 pub const MAX_ITEM_BYTES: u64 = 16 * 1024 * 1024;
-/// The largest prepared-corpus or repository-index JSON this module loads.
 pub const MAX_JSON_BYTES: u64 = 256 * 1024 * 1024;
 
-/// The documented sort key, in the order the fields are compared.
 pub const ORDERING: [&str; 5] = [
     "anchor overlap total (function shared + state shared) descending",
     "call-graph distance ascending, no distance last",
@@ -80,26 +37,17 @@ pub const ORDERING: [&str; 5] = [
     "prior item id ascending, byte order",
 ];
 
-/// Why a finding produced no candidates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum AbstainReason {
-    /// The corpus holds no prior items to compare against.
     CorpusMissing,
-    /// The finding cites code, but no repository index was supplied, so no
-    /// anchor can resolve.
     RepoMissing,
-    /// The finding resolved no code anchors.
     NoAnchor,
-    /// The finding asserts no root-cause mechanism and no prior item shares an
-    /// anchor.
     NoMechanism,
-    /// Anchors and/or a mechanism exist, but no prior item satisfies a rule.
     NoCandidates,
 }
 
 impl AbstainReason {
-    /// Stable kebab-case id used in JSON and in the report tables.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::CorpusMissing => "corpus-missing",
@@ -110,9 +58,6 @@ impl AbstainReason {
         }
     }
 
-    /// Priority when more than one reason describes the run; the first found
-    /// wins. A missing corpus outranks a missing index, which outranks a
-    /// finding-level gap.
     pub const fn priority(self) -> u8 {
         match self {
             Self::CorpusMissing => 10,
@@ -124,25 +69,18 @@ impl AbstainReason {
     }
 }
 
-/// An abstention with a deterministic, host-path-free explanation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Abstention {
     pub reason: AbstainReason,
     pub detail: String,
 }
 
-/// The structural relation that admitted a pair.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CandidateRule {
-    /// Both texts resolve to the same function declaration.
     SharedFunction,
-    /// Both texts resolve to the same state-variable declaration.
     SharedState,
-    /// A function anchor of each text is at call-graph distance 1 or 2.
     CallGraph,
-    /// Both texts assert a common root cause and hold an anchor in the same
-    /// contract.
     MechanismContract,
 }
 
@@ -157,21 +95,14 @@ impl CandidateRule {
     }
 }
 
-/// Why one prior item is a candidate, with the witness that admitted it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Reason {
     pub rule: CandidateRule,
-    /// Shared anchor symbols for `shared-function` and `shared-state`.
     pub anchors: Vec<String>,
-    /// The distance for `call-graph`.
     pub distance: Option<u32>,
-    /// The finding's function anchors and the item's function anchors, for
-    /// `call-graph`. Sorted; the witness for the distance.
     pub finding_functions: Vec<String>,
     pub prior_functions: Vec<String>,
-    /// Shared root-cause ids for `mechanism-contract`.
     pub root_causes: Vec<String>,
-    /// Shared contract names for `mechanism-contract`.
     pub contracts: Vec<String>,
 }
 
@@ -189,8 +120,6 @@ impl Reason {
     }
 }
 
-/// A set overlap with its denominator. `ratio` is the Jaccard index
-/// (`shared / union`), `null` when the union is empty.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Overlap {
     pub shared: Vec<String>,
@@ -199,28 +128,18 @@ pub struct Overlap {
     pub ratio: Option<f64>,
 }
 
-/// The mechanism class comparison for a pair.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MechanismMatch {
-    /// Root-cause class ids asserted by both texts, sorted.
     pub shared_root_causes: Vec<String>,
-    /// Whether the two anchor sets hold at least one contract in common.
     pub same_contract: bool,
-    /// Contract names held by both anchor sets, sorted.
     pub contracts: Vec<String>,
 }
 
-/// The impact class comparison for a pair.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ImpactMatch {
-    /// Impact class ids asserted by both texts, sorted.
     pub shared_impacts: Vec<String>,
 }
 
-/// The existing matcher's identifier evidence, imported read-only as a feature.
-/// `specific_symbols` is the matcher's primary rank key; `rarity` is its
-/// secondary key. `ranked` is false when the pair would not be returned by
-/// today's matcher at all.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IdentifierScore {
     pub ranked: bool,
@@ -242,7 +161,6 @@ impl IdentifierScore {
     }
 }
 
-/// The six named features of one pair.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Features {
     pub anchor_function_overlap: Overlap,
@@ -253,22 +171,17 @@ pub struct Features {
     pub identifier_score: IdentifierScore,
 }
 
-/// One candidate prior item.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Candidate {
     pub prior_id: String,
     pub prior_title: Option<String>,
     pub reasons: Vec<Reason>,
     pub features: Features,
-    /// The PA-B4 ranker score, present only when `--ranker` supplied a
-    /// weights table. Omitted from the JSON when absent, so the default
-    /// output is unchanged byte for byte.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ranker_score: Option<f64>,
 }
 
 impl Candidate {
-    /// The overlap total used as the first sort key.
     fn overlap_total(&self) -> usize {
         self.features.anchor_function_overlap.shared.len()
             + self.features.anchor_state_overlap.shared.len()
@@ -279,7 +192,6 @@ impl Candidate {
     }
 }
 
-/// What the finding resolved, for the report summary.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AnchorSummary {
     pub cites_code: bool,
@@ -287,12 +199,9 @@ pub struct AnchorSummary {
     pub functions: usize,
     pub state_variables: usize,
     pub contracts: Vec<String>,
-    /// Citation abstentions by reason id; every citation that did not resolve
-    /// is counted once.
     pub abstentions: BTreeMap<String, usize>,
 }
 
-/// The finding's mechanism classes, for the report summary.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MechanismSummary {
     pub root_causes: Vec<String>,
@@ -300,25 +209,21 @@ pub struct MechanismSummary {
     pub abstain_reason: Option<String>,
 }
 
-/// A reference to the corpus that was read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CorpusRef {
     pub kind: String,
     pub path: String,
     pub items: usize,
     pub prepared: bool,
-    /// The `repo@commit` pins a prepared corpus was built against.
     pub repositories: Vec<String>,
 }
 
-/// A reference to the repository indexes that were supplied.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IndexRef {
     pub supplied: bool,
     pub repositories: Vec<String>,
 }
 
-/// The finding reference in the report.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FindingRef {
     pub path: String,
@@ -326,7 +231,6 @@ pub struct FindingRef {
     pub text_bytes: usize,
 }
 
-/// Limits recorded with a run, so two runs are comparable.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Limits {
     pub top_k: usize,
@@ -334,7 +238,6 @@ pub struct Limits {
     pub excluded: usize,
 }
 
-/// The whole output of `priorart candidates ... --json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CandidateReport {
     pub schema: String,
@@ -344,43 +247,22 @@ pub struct CandidateReport {
     pub index: IndexRef,
     pub anchors: AnchorSummary,
     pub mechanism: MechanismSummary,
-    /// `null` exactly when `candidates` is non-empty.
     pub abstention: Option<Abstention>,
     pub candidates: Vec<Candidate>,
     pub ordering: Vec<String>,
     pub limits: Limits,
-    /// The PA-B5 calibrated alarm, present only when `--alarm` supplied a
-    /// calibration table. Omitted from the JSON when absent, so every other
-    /// output is unchanged byte for byte.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alarm: Option<AlarmReport>,
 }
 
-/// Options for one generation run.
 #[derive(Clone)]
 pub struct GenerateOptions<'a> {
-    /// The audited repository or repositories. `None` means no checkout was
-    /// supplied; anchors then cannot resolve and the report says so.
     pub index: Option<&'a IndexSet>,
-    /// The finding text SHA-256, stored in the report.
     pub finding_sha256: String,
-    /// How many candidates to return, after sorting.
     pub top_k: usize,
-    /// Prior item ids to leave out (for example the finding's own corpus
-    /// entry).
     pub exclude: BTreeSet<String>,
-    /// The PA-B4 ranker weights, when `--ranker` supplied a table. Every
-    /// candidate is scored and the list is ordered by score descending, with
-    /// the documented default order as the tie-break, before `top_k` applies.
     pub ranker: Option<&'a Ranker>,
-    /// The PA-B5 calibration table, when `--alarm` supplied one. It reads the
-    /// top candidate's ranker score, so it requires `ranker`; without a ranker
-    /// the alarm reports no top score and never fires.
     pub alarm: Option<&'a Alarm>,
-    /// Before abstaining on "no anchor", resolve the finding (and every
-    /// unprepared prior item with no anchor) again with the prose pass
-    /// ([`crate::anchors::resolve_text_with_prose`]). Off by default: a text
-    /// that already resolves is unchanged either way.
     pub prose_anchors: bool,
 }
 
@@ -398,7 +280,6 @@ impl<'a> GenerateOptions<'a> {
     }
 }
 
-/// One prior item after anchors and mechanism are available.
 struct PreparedPrior {
     id: String,
     title: Option<String>,
@@ -407,11 +288,6 @@ struct PreparedPrior {
     identifiers: Vec<String>,
 }
 
-/// Read a repository index written by `priorart anchors index --json`.
-///
-/// The index is read as-is: it is the caller's pinned checkout, and this
-/// function neither re-parses Solidity nor checks the commit. A missing or
-/// malformed file is a usage error naming the file.
 pub fn load_index(path: &Path) -> Result<RepoIndex, String> {
     let meta = crate::dossier::import::require_regular_file_from(path, "repository index")?;
     if meta.len() > MAX_JSON_BYTES {
@@ -443,11 +319,6 @@ pub fn load_index(path: &Path) -> Result<RepoIndex, String> {
     Ok(index)
 }
 
-/// Generate the candidate report for one finding text against one corpus.
-///
-/// The corpus items are resolved and classified here when the corpus was not
-/// prepared; a prepared corpus (see [`prepare_corpus`]) skips that work and
-/// uses the anchors and mechanism it records.
 pub fn generate(
     finding_text: &str,
     finding_path: &Path,
@@ -747,7 +618,6 @@ fn impact_ids(mechanism: &MechanismSet) -> Vec<String> {
     ids.into_iter().collect()
 }
 
-/// The contract an anchor names, when it names one. A file anchor never does.
 fn contract_of(anchor: &Anchor) -> Option<&str> {
     match anchor.kind {
         AnchorKind::Contract => Some(anchor.symbol.as_str()).filter(|s| !s.is_empty()),
@@ -760,10 +630,6 @@ fn contract_of(anchor: &Anchor) -> Option<&str> {
     }
 }
 
-/// The anchor identity used for overlap: repository, pinned commit, file and
-/// symbol. The span is deliberately excluded, so a whole-function citation and
-/// a line-range citation of the same declaration still overlap; the commit is
-/// included, so two checkouts of one repository never compare as one.
 fn anchor_key(anchor: &Anchor) -> (String, String, String, String) {
     (
         anchor.repo.clone(),
@@ -802,11 +668,8 @@ fn overlap(finding: &[Anchor], prior: &[Anchor], kind: AnchorKind) -> Overlap {
     }
 }
 
-/// A function id qualified by its repository and pinned commit, so two
-/// checkouts - or two commits of one repository - never share graph nodes.
 type FunctionKey = (String, String, String);
 
-/// Anchor-to-function-id lookup and an undirected call graph.
 pub(crate) struct FunctionIndex {
     by_anchor: BTreeMap<(String, String, String, String), FunctionKey>,
     adjacency: BTreeMap<FunctionKey, BTreeSet<FunctionKey>>,
@@ -864,8 +727,6 @@ impl FunctionIndex {
             .cloned()
     }
 
-    /// Multi-source breadth-first distances from the finding's function
-    /// anchors. One walk per finding; every prior item then costs one lookup.
     fn distances(&self, finding: &[Anchor]) -> BTreeMap<FunctionKey, u32> {
         let sources: BTreeSet<FunctionKey> =
             finding.iter().filter_map(|a| self.key_of(a)).collect();
@@ -891,8 +752,6 @@ impl FunctionIndex {
     }
 }
 
-/// The pair features and the rules that admit the pair. Exposed to this crate
-/// so the feature-value tests can build anchors by hand, without `solar`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn pair_features(
     finding_anchors: &[Anchor],
@@ -1002,8 +861,6 @@ fn shared_classes(mine: &[taxonomy::Match], theirs: &[taxonomy::Match]) -> Vec<S
         .collect()
 }
 
-/// Today's matcher, one row per prior item. The matcher's own threshold and
-/// specificity rule decide `ranked`; this function adds no policy.
 fn identifier_scores(
     priors: &[PreparedPrior],
     finding_text: &str,
@@ -1045,7 +902,6 @@ fn identifier_scores(
     scores
 }
 
-/// The documented sort key from [`ORDERING`].
 fn sort_candidates(candidates: &mut [Candidate]) {
     candidates.sort_by(|a, b| {
         b.overlap_total()
@@ -1078,7 +934,6 @@ fn sort_candidates(candidates: &mut [Candidate]) {
     });
 }
 
-/// Render one report as deterministic text, for `priorart candidates`.
 pub fn render_text(report: &CandidateReport) -> String {
     let mut out = String::new();
     out.push_str(&format!(

@@ -1,11 +1,3 @@
-//! Black-box tests for the `candidates` command.
-//!
-//! The fixtures are `tests/fixtures/candidates-repo` (a six-function Solidity
-//! contract whose call graph is `entry -> middle -> leaf`) and
-//! `tests/fixtures/candidates/` (findings and one-item corpora). The feature
-//! numbers here are the contract the JSON consumer sees; the unit tests in
-//! `src/candidates/tests.rs` check them against hand-built anchors.
-
 #[allow(dead_code)]
 mod support;
 
@@ -681,10 +673,6 @@ fn the_committed_weights_table_loads_and_scores() {
     }
 }
 
-/// The raw feature values of one candidate, following the documented rule
-/// (the pairs in `priorart candidates --json` plus the derived
-/// `call_graph_distance_missing` indicator). Used only to recompute an
-/// expected score from the committed weights, independently of `Ranker`.
 fn raw_feature(name: &str, features: &Value) -> f64 {
     match name {
         "anchor_function_overlap.shared" => features["anchor_function_overlap"]["shared"]
