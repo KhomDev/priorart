@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""P3 M2 helper: write the benchmark program folders that eval/benchmark/run.py
-builds (dossier-a and dossier-b of every corpus whose cache is present) and
-print the path of the largest one by total input bytes.
-
-    python scripts/perf_prepare.py
-
-Needs the gitignored cache from eval/benchmark/fetch.py. Writes only under
-eval/cache/. Exit 2 if no corpus cache is present.
-"""
 from __future__ import annotations
 
 import sys

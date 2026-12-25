@@ -1,7 +1,3 @@
-//! Every exclusion in `.cargo/mutants.toml` names one mutant by line and
-//! column. When the code above it moves, the pattern can stop matching or hide
-//! a different mutant, so this checks that each still points at its operator.
-
 use regex::Regex;
 use std::path::Path;
 

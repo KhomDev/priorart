@@ -1,10 +1,3 @@
-//! Property tests: invariants that must hold for every generated input, not
-//! just the examples. Each property states the invariant it checks.
-//!
-//! Generated cases run in-process through the library, which is fast enough
-//! for hundreds of cases. The binary's own output is checked separately, on a
-//! few fixed inputs, by the black-box tests in tests/cli.rs.
-
 #[allow(dead_code)]
 mod support;
 
@@ -18,8 +11,6 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use support::{manifest_dir, TempDir};
 
-/// A proptest config with the given case count. Failure persistence is off:
-/// the regression file it would write is not wanted in the repository.
 fn config(cases: u32) -> ProptestConfig {
     ProptestConfig {
         cases,
@@ -28,10 +19,8 @@ fn config(cases: u32) -> ProptestConfig {
     }
 }
 
-/// A 64-digit hex digest, the shape the check schema requires.
 const FAKE_SHA: &str = "00000000000000000000000000000000000000000000000000000000000000ff";
 
-/// The committed demo dossier, parsed once.
 static DEMO: LazyLock<Dossier> = LazyLock::new(|| {
     let text =
         std::fs::read_to_string(manifest_dir().join("examples/dossier-demo/dossier-demo.dossier"))
@@ -41,7 +30,6 @@ static DEMO: LazyLock<Dossier> = LazyLock::new(|| {
 
 // ----------------------------------------------------------- shared fixtures
 
-/// Files of a small program folder, by relative path.
 const PROGRAM_FILES: [(&str, &str); 6] = [
     (
         "scope.md",
@@ -66,9 +54,6 @@ const PROGRAM_FILES: [(&str, &str); 6] = [
     ),
 ];
 
-/// Write the program files in `order` into a fresh `program` folder, then
-/// build a dossier from it. The folder name is fixed because it becomes the
-/// program id when program.yaml names none. Returns the dossier bytes.
 fn build_in_order(order: &[usize]) -> Vec<u8> {
     let tmp = TempDir::new("prop-build-order");
     let root = tmp.join("program");
@@ -82,9 +67,6 @@ fn build_in_order(order: &[usize]) -> Vec<u8> {
     std::fs::read(&out).expect("read dossier")
 }
 
-/// Build from a folder whose single audit is named `audit_name`, returning the
-/// dossier with the source path and title removed, so only the name's case is
-/// left out of the comparison.
 fn build_named_audit(audit_name: &str) -> Value {
     let tmp = TempDir::new("prop-build-case");
     let root = tmp.join("program");
@@ -107,7 +89,6 @@ fn build_named_audit(audit_name: &str) -> Value {
     value
 }
 
-/// A dossier item with the given identifiers, in the fields the matcher reads.
 fn item(index: usize, identifiers: &[String]) -> Item {
     Item {
         id: format!("item-{:04}", index + 1),
@@ -124,24 +105,19 @@ fn item(index: usize, identifiers: &[String]) -> Item {
     }
 }
 
-/// Qualified names drawn from a small shared pool, so items and findings
-/// overlap often. Each is a symbol the matcher counts.
 fn shared_symbol(n: usize) -> String {
     format!("Pool{}.call{}", n / 3, n % 3)
 }
 
-/// Qualified names no finding ever names.
 fn unrelated_symbol(n: usize) -> String {
     format!("Unrelated{}.run{}", n / 3, n % 3)
 }
 
-/// Item identifiers: one to four shared symbols.
 fn item_identifiers() -> impl Strategy<Value = Vec<String>> {
     proptest::collection::vec(0usize..9, 1..=4)
         .prop_map(|ns| ns.into_iter().map(shared_symbol).collect())
 }
 
-/// A finding's text: two to four shared symbols, backticked, in prose.
 fn finding_text() -> impl Strategy<Value = String> {
     proptest::collection::vec(0usize..9, 2..=4).prop_map(|ns| {
         let names: Vec<String> = ns
@@ -159,13 +135,10 @@ fn items_strategy() -> impl Strategy<Value = Vec<Vec<String>>> {
     proptest::collection::vec(item_identifiers(), 1..=12)
 }
 
-/// Larger dossiers, so a shared symbol can sit near the generic threshold.
 fn dossier_strategy() -> impl Strategy<Value = Vec<Vec<String>>> {
     proptest::collection::vec(item_identifiers(), 1..=30)
 }
 
-/// The top-k rows as (item index, shared identifiers): the part of a ranking
-/// a reader sees.
 fn top_rows(ranked: &[Ranked]) -> Vec<(usize, Vec<String>)> {
     ranked
         .iter()
@@ -178,8 +151,6 @@ fn top_rows(ranked: &[Ranked]) -> Vec<(usize, Vec<String>)> {
 proptest! {
     #![proptest_config(config(24))]
 
-    /// The dossier bytes do not depend on the order in which the files were
-    /// created, which is the order a directory listing can come back in.
     #[test]
     fn build_is_byte_identical_under_any_file_creation_order(
         order in Just((0..PROGRAM_FILES.len()).collect::<Vec<usize>>()).prop_shuffle()
@@ -190,9 +161,6 @@ proptest! {
         prop_assert_eq!(baseline, permuted, "creation order {:?} changed the dossier", order);
     }
 
-    /// The case of an audit's file name changes the recorded path, the source
-    /// title and the item title, and nothing else. The item ids, quotes,
-    /// identifiers and the rest of the dossier are the same for every case.
     #[test]
     fn build_is_unchanged_by_the_case_of_a_file_name(
         flips in proptest::collection::vec(any::<bool>(), 15)
@@ -215,8 +183,6 @@ proptest! {
 proptest! {
     #![proptest_config(config(128))]
 
-    /// `check` output is the same on every run for the same input, and it
-    /// validates against the shipped check/v1 schema.
     #[test]
     fn check_json_is_identical_across_runs_and_validates(
         ns in proptest::collection::vec(0usize..9, 0..=6),
@@ -253,10 +219,6 @@ proptest! {
 proptest! {
     #![proptest_config(config(128))]
 
-    /// Adding an item that shares no identifier with the finding never changes
-    /// the top-k. The new item is appended, so existing indices are unchanged.
-    /// The generic-symbol share is measured over the items that share at least
-    /// one symbol with the finding, so an unrelated item cannot move it.
     #[test]
     fn adding_an_unrelated_item_never_changes_the_top_k(
         items in dossier_strategy(),
@@ -274,11 +236,6 @@ proptest! {
     }
 }
 
-/// A deterministic companion to the property: two items share the finding's
-/// two symbols and rank; appending items that share none of them leaves the
-/// ranked rows exactly as they were. Before the denominator was changed to the
-/// relevant items, enough appended noise pushed a generic symbol under the 20%
-/// share and made previously filtered items rank.
 #[test]
 fn unrelated_items_do_not_re_rank_a_nonempty_top_k() {
     let mut items: Vec<Item> = Vec::new();
@@ -306,8 +263,6 @@ fn unrelated_items_do_not_re_rank_a_nonempty_top_k() {
 proptest! {
     #![proptest_config(config(128))]
 
-    /// The ranking is deterministic and its prefix is stable: the top k is the
-    /// first k of the top MAX_TOP_K, for every k.
     #[test]
     fn the_top_k_is_a_prefix_of_the_larger_ranking(
         items in items_strategy(),
@@ -326,11 +281,6 @@ proptest! {
 proptest! {
     #![proptest_config(config(96))]
 
-    /// `**/` matches zero or more whole directories, while `*` stays inside
-    /// one. Scope entries are unanchored (`src/*.sol` also matches
-    /// `lib/x/src/Vault.sol`), so `src/*.sol` matches exactly when the file's
-    /// parent directory is a `src`: no directory after the leading `src/`, or
-    /// the last one is itself `src` (proptest found `src/src/Vault.sol`).
     #[test]
     fn double_star_crosses_directories_and_star_does_not(
         dirs in proptest::collection::vec("[a-z]{1,8}", 0..4),
@@ -352,8 +302,6 @@ proptest! {
     }
 }
 
-/// The case proptest found: a nested `src/src/` is in `src/*.sol` because
-/// scope entries are unanchored, while one more directory takes it out.
 #[test]
 fn a_nested_src_directory_is_in_an_unanchored_star_entry() {
     assert!(matching::in_scope("src/src/Vault.sol", "src/*.sol"));
@@ -366,7 +314,6 @@ fn a_nested_src_directory_is_in_an_unanchored_star_entry() {
 proptest! {
     #![proptest_config(config(256))]
 
-    /// `--top-k N` returns at most N items, for every N the CLI accepts.
     #[test]
     fn top_k_returns_at_most_n_items(
         items in items_strategy(),
@@ -379,7 +326,6 @@ proptest! {
     }
 }
 
-/// The CLI bounds --top-k to 1..=MAX_TOP_K and rejects the rest with exit 2.
 #[test]
 fn the_cli_rejects_top_k_outside_its_bounds() {
     let dir = manifest_dir().join("examples");

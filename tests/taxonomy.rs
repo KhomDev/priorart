@@ -1,10 +1,3 @@
-//! Black-box tests for `priorart taxonomy classify`.
-//!
-//! The fixtures are synthetic: a composite finding, a clean finding whose
-//! classes are all negated or anti-cued, and no third-party text. The tests run
-//! the real binary and check the JSON schema, the text output, determinism, the
-//! input limits and the UTF-8 boundary.
-
 #[allow(dead_code)]
 mod support;
 

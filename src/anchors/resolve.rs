@@ -1,14 +1,3 @@
-//! Citation resolution.
-//!
-//! A file citation is resolved by exact path, then by suffix, then (for a bare
-//! name) by basename. An identifier is resolved against the declarations in the
-//! index: a qualified `Contract.member` through that contract and its bases, an
-//! unqualified name through every declaration, preferring the files the same
-//! text already resolved. Anything that cannot be decided abstains.
-//!
-//! The resolver never invents a span. A returned [`Anchor`] is always the span
-//! of something the index actually parsed.
-
 use crate::anchors::cite::{citations, Citation};
 use crate::anchors::index::{IndexSet, RepoIndex, SymbolInfo};
 use crate::anchors::{
@@ -16,14 +5,10 @@ use crate::anchors::{
 };
 use std::collections::BTreeSet;
 
-/// Resolve every citation in `text` against `index`.
 pub fn resolve_text(text: &str, index: &IndexSet) -> AnchorSet {
     resolve_citations(citations(text), index)
 }
 
-/// Resolve an already-extracted citation list (sorted and deduplicated by the
-/// caller) against `index`. [`resolve_text`] is this over
-/// [`citations`]`(text)`; the prose pass adds its own citations first.
 pub(crate) fn resolve_citations(citations: Vec<Citation>, index: &IndexSet) -> AnchorSet {
     if citations.is_empty() {
         return AnchorSet {
@@ -160,7 +145,6 @@ fn resolve_file(citation: &Citation, index: &IndexSet) -> Result<(Vec<Anchor>, u
     resolve_in_file(citation, index, repo, &path).map(|anchors| (anchors, repo))
 }
 
-/// The in-scope file preferred over a vendored copy with the same tail.
 fn file_matches(cited: &str, path: &str) -> bool {
     if cited == path {
         return true;

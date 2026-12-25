@@ -1,6 +1,3 @@
-//! Text output. Human-readable, deterministic, and never wider than a
-//! terminal needs it to be.
-
 use crate::anchors::{AnchorKind, AnchorSet, BenchReport, CorpusStatus, RepoIndex};
 use crate::dossier::build::BuildOutcome;
 use crate::matching::{self, Severity};
@@ -8,9 +5,6 @@ use crate::model::{CheckReport, Dossier};
 use crate::rejections;
 use crate::vocab;
 
-/// Strip control characters except newline and tab. Every user-supplied string
-/// reaches the terminal through this, so a crafted finding cannot move the
-/// cursor or clear the screen.
 pub fn sanitize(s: &str) -> String {
     s.chars()
         .filter(|c| *c == '\n' || *c == '\t' || !c.is_control())
@@ -29,13 +23,10 @@ fn plural(n: usize, one: &str, many: &str) -> String {
     }
 }
 
-/// A path as printed: forward slashes on every platform, so output is the
-/// same on Windows, Linux and macOS and a copied path is one spelling.
 fn display_path(path: &std::path::Path) -> String {
     path.to_string_lossy().replace('\\', "/")
 }
 
-/// What `priorart build` prints: where the dossier went and what is in it.
 pub fn dossier_summary(outcome: &BuildOutcome) -> String {
     let d = &outcome.dossier;
     let mut out = String::new();
@@ -94,7 +85,6 @@ fn source_label(d: &Dossier, item_source: &str, item_title: Option<&str>) -> Str
     }
 }
 
-/// The three-section check output.
 pub fn check(report: &CheckReport, dossier: &Dossier, finding_text: &str) -> String {
     let mut out = String::new();
     out.push_str(&format!(
@@ -278,7 +268,6 @@ pub fn check(report: &CheckReport, dossier: &Dossier, finding_text: &str) -> Str
     sanitize(&out)
 }
 
-/// `priorart vocab list`.
 pub fn vocab_list() -> String {
     let mut out = String::new();
     out.push_str(&format!(
@@ -315,7 +304,6 @@ pub fn vocab_list() -> String {
     sanitize(&out)
 }
 
-/// `priorart vocab show <name>`.
 pub fn vocab_show(name: &str) -> Result<String, String> {
     let mut out = String::new();
     match name {
@@ -401,7 +389,6 @@ pub fn vocab_show(name: &str) -> Result<String, String> {
     Ok(sanitize(&out))
 }
 
-/// Title-case a severity label for prose ("high" -> "High").
 fn capitalise(label: &str) -> String {
     let mut chars = label.chars();
     match chars.next() {
@@ -414,7 +401,6 @@ fn one_paragraph(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// `priorart explain <id>`.
 pub fn explain(id: &str) -> Result<String, String> {
     let mut out = String::new();
     if let Some(class) = vocab::clause_class(id) {
@@ -476,7 +462,6 @@ pub fn explain(id: &str) -> Result<String, String> {
     ))
 }
 
-/// `priorart rules`: the whole check surface on one page.
 pub fn rules() -> String {
     let mut out = String::new();
     out.push_str("priorart answers three questions with quoted evidence, never a verdict.\n\n");
@@ -501,7 +486,6 @@ pub fn rules() -> String {
     sanitize(&out)
 }
 
-/// `priorart rejections summary`: the descriptive layer of the dataset.
 pub fn rejections_summary() -> String {
     let data = rejections::summary();
     let mut out = String::new();
@@ -550,7 +534,6 @@ pub fn rejections_summary() -> String {
     sanitize(&out)
 }
 
-/// The severity label for a parsed severity, used by --json consumers.
 pub fn severity_label(s: Severity) -> &'static str {
     s.label()
 }
@@ -566,7 +549,6 @@ fn anchor_kind_label(kind: AnchorKind) -> &'static str {
     }
 }
 
-/// What `priorart anchors index` prints.
 pub fn anchors_index(index: &RepoIndex) -> String {
     let mut out = String::new();
     out.push_str(&format!(
@@ -612,7 +594,6 @@ pub fn anchors_index(index: &RepoIndex) -> String {
     sanitize(&out)
 }
 
-/// What `priorart anchors resolve` prints.
 pub fn anchors_resolve(set: &AnchorSet) -> String {
     let mut out = String::new();
     out.push_str(&format!(
@@ -654,7 +635,6 @@ pub fn anchors_resolve(set: &AnchorSet) -> String {
     sanitize(&out)
 }
 
-/// What `priorart anchors bench` prints.
 pub fn anchors_bench(report: &BenchReport) -> String {
     let mut out = String::new();
     out.push_str(

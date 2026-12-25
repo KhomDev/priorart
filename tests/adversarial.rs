@@ -1,13 +1,3 @@
-//! Adversarial inputs: a finding, a program folder or a dossier that is trying
-//! to fool priorart, or to break it.
-//!
-//! Each test states what the tool SHOULD do. Every case here passes as of
-//! 0.2.0; the cases that were once `#[ignore]`d bugs (the double negation, the
-//! hand-edited quote, the out-of-range page) are now regressions if they fail.
-//!
-//! Every fixture is fictional. The tests run the real binary, as tests/cli.rs
-//! does.
-
 #[allow(dead_code)]
 mod support;
 
@@ -29,7 +19,6 @@ const CHECK_TOP_LEVEL_KEYS: [&str; 8] = [
     "notes",
 ];
 
-/// Write program files under `<tmp>/program` and build a dossier from them.
 fn build_program(tmp: &TempDir, files: &[(&str, &str)]) -> (Run, PathBuf) {
     for (rel, body) in files {
         tmp.write(&format!("program/{rel}"), body);
@@ -44,7 +33,6 @@ fn build_program(tmp: &TempDir, files: &[(&str, &str)]) -> (Run, PathBuf) {
     (r, out)
 }
 
-/// Copy the committed demo folder into `<tmp>/program` and build it.
 fn build_demo(tmp: &TempDir) -> PathBuf {
     tmp.copy_dir(&manifest_dir().join("examples/dossier-demo"), "program");
     let out = tmp.join("demo.dossier");
@@ -58,7 +46,6 @@ fn build_demo(tmp: &TempDir) -> PathBuf {
     out
 }
 
-/// Write a finding and run `check --json` against a dossier.
 fn check_json(tmp: &TempDir, finding_body: &str, dossier: &Path) -> (Run, Value) {
     let finding = tmp.write("finding.md", finding_body);
     let r = run(&[
@@ -80,8 +67,6 @@ fn write_dossier(path: &Path, value: &Value) {
     std::fs::write(path, serde_json::to_string_pretty(value).unwrap()).unwrap();
 }
 
-/// Run the binary and kill it if it runs past `limit`. Returns the run and the
-/// elapsed time. A run past the limit fails the test.
 fn run_with_deadline(args: &[&str], limit: Duration) -> (Run, Duration) {
     let start = Instant::now();
     let mut child = Command::new(env!("CARGO_BIN_EXE_priorart"))
@@ -121,7 +106,6 @@ fn run_with_deadline(args: &[&str], limit: Duration) -> (Run, Duration) {
     }
 }
 
-/// True when the run ended with a Rust panic rather than a handled error.
 fn panicked(r: &Run) -> bool {
     r.stderr.contains("panicked") || r.code == 101
 }

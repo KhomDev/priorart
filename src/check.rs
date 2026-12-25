@@ -1,15 +1,9 @@
-//! Assemble the evidence for one finding.
-//!
-//! This is the only place that decides what `priorart check` reports. Each gate
-//! contributes its own evidence and nothing is collapsed into a verdict.
-
 use crate::dossier::import;
 use crate::gates;
 use crate::matching::{self, Severity};
 use crate::model::{CheckReport, Dossier, DossierRef, FindingRef, CHECK_SCHEMA};
 use std::path::Path;
 
-/// Build the report for a finding and dossier.
 pub fn build(
     finding_path: &Path,
     finding_text: &str,
@@ -109,7 +103,6 @@ pub fn build(
     }
 }
 
-/// The exit code a check run implies, given the opt-in failure flags.
 pub fn failure_exit(
     report: &CheckReport,
     fail_on_excluded: bool,
@@ -124,16 +117,8 @@ pub fn failure_exit(
     None
 }
 
-/// A finding is a note, not a corpus. This is far above any real finding; a
-/// larger file is a usage error that names the limit, never read whole.
 pub const MAX_FINDING_BYTES: u64 = 16 * 1024 * 1024;
 
-/// Read a finding file, in UTF-8 with a BOM tolerated.
-///
-/// The path must be a regular file: a symlink, FIFO or device is refused by
-/// name, not followed or opened. A file over `MAX_FINDING_BYTES` is refused
-/// before it is read, so a sparse or accidental huge file cannot exhaust
-/// memory.
 pub fn read_finding(path: &Path) -> Result<(String, String), String> {
     let meta = import::require_regular_file_from(path, "finding").map_err(|e| {
         format!(
@@ -165,8 +150,6 @@ fn check_finding_size(path: &Path, len: u64) -> Result<(), String> {
     Ok(())
 }
 
-/// Is this a severity the payout gate can compare? Used by the CLI to reject a
-/// bogus --severity value.
 pub fn parse_severity(raw: &str) -> Option<Severity> {
     Severity::parse(raw)
 }

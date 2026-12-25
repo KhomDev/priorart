@@ -1,15 +1,3 @@
-//! The DEV-corpus resolution measurement.
-//!
-//! For each corpus under `eval/benchmark/` this reads the pinned finding texts
-//! from the gitignored fetch cache, counts the findings that cite code under a
-//! definition fixed in this module, and, when the audited repository checkout
-//! is present at the pinned commit, resolves them and reports the fraction with
-//! at least one span.
-//!
-//! A corpus whose audited source is absent is **blocked**: it reports its
-//! finding and citation counts but no resolution rate. It is never counted as
-//! zero resolved, because that would turn a missing input into a false number.
-
 use crate::anchors::cite::cites_code;
 use crate::anchors::index::{parse_repo, IndexOptions, IndexSet};
 use crate::anchors::{resolve_text, ANCHORS_BENCH_SCHEMA};
@@ -18,8 +6,6 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The six DEV corpora, in report order. `tapioca` is the root benchmark
-/// directory; the others are subdirectories.
 pub const DEV_CORPORA: [&str; 6] = [
     "tapioca",
     "pooltogether",
@@ -29,7 +15,6 @@ pub const DEV_CORPORA: [&str; 6] = [
     "wildcat-c4",
 ];
 
-/// One benchmark run's inputs.
 #[derive(Debug, Clone)]
 pub struct BenchOptions {
     pub benchmark_root: PathBuf,
@@ -55,7 +40,6 @@ impl BenchOptions {
     }
 }
 
-/// Whether a corpus was measured or blocked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CorpusStatus {
@@ -63,7 +47,6 @@ pub enum CorpusStatus {
     Blocked,
 }
 
-/// A k/n rate with its Wilson 95% interval (absent for n < 5).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Rate {
     pub resolved: usize,
@@ -72,7 +55,6 @@ pub struct Rate {
     pub wilson: Option<[f64; 2]>,
 }
 
-/// One corpus's row.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CorpusReport {
     pub corpus: String,
@@ -82,29 +64,19 @@ pub struct CorpusReport {
     pub audited_commit: Option<String>,
     pub source_checkout: Option<String>,
     pub commit_verified: bool,
-    /// Solidity files the index parsed, when a source was available.
     pub files_indexed: Option<usize>,
-    /// Solidity files that failed to parse, when a source was available.
     pub files_unparsed: Option<usize>,
-    /// Codebase repositories named by the corpus's cached README
-    /// (`owner/repo@commit`), for corpora that split the code across repos.
     pub codebase_pins: Vec<String>,
-    /// Repositories actually indexed, `owner/repo@commit`.
     pub indexed_repos: Vec<String>,
-    /// Deterministic notes about pinned repositories that were absent or at a
-    /// different commit; never a host path.
     pub index_notes: Vec<String>,
     pub findings_total: usize,
     pub findings_citing_code: usize,
     pub findings_resolved: Option<usize>,
     pub resolution_rate: Option<Rate>,
-    /// Every abstention reason seen, counted once per finding that hit it.
     pub abstention_citations_by_reason: BTreeMap<String, usize>,
-    /// Unresolved findings counted once, under the most specific reason.
     pub unresolved_findings_by_reason: BTreeMap<String, usize>,
 }
 
-/// The pooled row over measured corpora only.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PooledReport {
     pub measured_corpora: usize,
@@ -114,7 +86,6 @@ pub struct PooledReport {
     pub resolution_rate: Rate,
 }
 
-/// The measurement document.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BenchReport {
     pub schema: String,
@@ -122,14 +93,11 @@ pub struct BenchReport {
     pub benchmark_root: String,
     pub cache_root: String,
     pub sources_root: String,
-    /// The definition of "cites code", written before the number.
     pub cites_code_definition: Vec<String>,
     pub corpora: Vec<CorpusReport>,
     pub pooled: Option<PooledReport>,
 }
 
-/// Wilson's 95% interval for `k` of `n`. `None` when `n < 5`: below that the
-/// interval is wider than it is useful and the count is reported instead.
 pub fn wilson(k: usize, n: usize) -> Option<[f64; 2]> {
     if n == 0 || n < 5 {
         return None;
@@ -162,7 +130,6 @@ fn rate(k: usize, n: usize) -> Rate {
     }
 }
 
-/// Run the measurement.
 pub fn bench(options: &BenchOptions) -> Result<BenchReport, String> {
     let mut corpora = Vec::new();
     for name in &options.corpora {
@@ -448,8 +415,6 @@ fn measure_corpus(name: &str, options: &BenchOptions) -> CorpusReport {
     report
 }
 
-/// A finding-level reason ranking: a missing file explains more than a symbol
-/// that did not resolve, so it is reported as the dominant reason.
 fn dominant_priority(reason: crate::anchors::AbstainReason) -> u8 {
     use crate::anchors::AbstainReason::*;
     match reason {
@@ -465,30 +430,23 @@ fn dominant_priority(reason: crate::anchors::AbstainReason) -> u8 {
     }
 }
 
-/// A verified (or explicitly allowed unverified) checkout.
 struct SourceCheckout {
     path: PathBuf,
     verified: bool,
 }
 
-/// A repository and commit named by the corpus's cached README.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct CodebasePin {
     repo: String,
     commit: String,
 }
 
-/// One candidate source directory.
 struct Checkout {
     path: PathBuf,
-    /// `owner/repo` from the git remote, when it is a git checkout.
     repo: Option<String>,
     head: Option<String>,
 }
 
-/// Read `[Name @ <40 hex>](https://github.com/owner/repo/tree/<40 hex>)`
-/// pins from the corpus's cached known-issues README. Sherlock contest
-/// snapshots split the code across repositories and name each one this way.
 fn read_codebase_pins(cache_dir: &Path, known_id: &str, known_path: &str) -> Vec<CodebasePin> {
     let path = cache_dir.join(known_id).join(known_path);
     let Ok(text) = std::fs::read_to_string(path) else {
@@ -519,7 +477,6 @@ fn read_codebase_pins(cache_dir: &Path, known_id: &str, known_path: &str) -> Vec
     pins
 }
 
-/// Every candidate checkout under a corpus's sources directory, sorted.
 fn discover_checkouts(
     corpus_sources: &Path,
     allow_unverified: bool,
@@ -584,7 +541,6 @@ fn checkout_matches(checkout: &Checkout, repo: &str, single: bool) -> bool {
     }
 }
 
-/// The required contest-snapshot checkout, at the pinned commit.
 fn find_checkout(
     checkouts: &[Checkout],
     repo: &str,
@@ -645,9 +601,6 @@ fn find_checkout(
     ))
 }
 
-/// A supplementary README-pinned checkout, at its named commit. A missing or
-/// mismatched pin is a note, not a block: the contest snapshot may vendor the
-/// code itself.
 fn find_pin(
     checkouts: &[Checkout],
     pin: &CodebasePin,
@@ -694,7 +647,6 @@ fn is_git_checkout(dir: &Path) -> bool {
     dir.join(".git").exists()
 }
 
-/// A source snapshot with no `.git` that still looks like a Solidity project.
 fn looks_like_snapshot(dir: &Path) -> bool {
     dir.join("contracts").is_dir()
         || dir.join("src").is_dir()
@@ -745,7 +697,6 @@ fn git_remote(dir: &Path) -> Option<String> {
     }
 }
 
-/// `https://github.com/o/r.git`, `git@github.com:o/r.git` -> `o/r`.
 fn owner_repo(url: &str) -> Option<String> {
     let url = url.trim().trim_end_matches(".git");
     for prefix in [
@@ -761,8 +712,6 @@ fn owner_repo(url: &str) -> Option<String> {
     None
 }
 
-/// One finding per accepted directory and per invalid file or group, exactly
-/// as `eval/benchmark/fetch.py` enumerates the judged units.
 fn enumerate_findings(root: &Path) -> Vec<(String, PathBuf)> {
     let mut out = Vec::new();
     let mut dirs: Vec<PathBuf> = match std::fs::read_dir(root) {

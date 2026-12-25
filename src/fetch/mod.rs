@@ -1,10 +1,3 @@
-//! `priorart fetch`: one explicit HTTPS GET per URL, written into the program
-//! folder `build` already reads.
-//!
-//! This module does not open a socket. The HTTP client lives in
-//! [`ureq_client`] and is compiled only with the `fetch` feature. Tests pass a
-//! [`Transport`] so they never touch the network.
-
 use crate::dossier::sha256;
 use std::fs;
 use std::io::Write;
@@ -21,24 +14,18 @@ use self::url::{MAX_BODY_BYTES, MAX_REDIRECTS};
 #[cfg(feature = "fetch")]
 pub use ureq_client::UreqTransport;
 
-/// Schema id of `fetch.json`. It records what was saved. `build` does not
-/// index it; it only reads a page's final URL as the base for relative links.
 pub const FETCH_SCHEMA: &str = "priorart.fetch/v1";
 
-/// One GET, as the policy loop sees it. The implementor does not follow
-/// redirects and does not send cookies or an Authorization header.
 pub trait Transport {
     fn get(&self, url: &str) -> Result<HttpResponse, String>;
 }
 
-/// A single response. The policy loop refuses a body over the cap.
 pub struct HttpResponse {
     pub status: u16,
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
 }
 
-/// What one successful fetch saved.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
 pub struct PageRecord {
     pub url: String,
@@ -58,7 +45,6 @@ struct FetchFile {
     pages: Vec<PageRecord>,
 }
 
-/// The lines `priorart fetch` prints.
 #[derive(Debug)]
 pub struct FetchReport {
     pub dir: PathBuf,
@@ -95,10 +81,6 @@ impl FetchReport {
     }
 }
 
-/// Fetch `urls` into `dir/pages/` and write `fetch.json`.
-///
-/// `scope.md` is never written. An existing page file is left untouched unless
-/// `force` is set. Nothing is written if any URL fails.
 pub fn run(
     dir: &Path,
     urls: &[String],
@@ -313,9 +295,6 @@ fn read_fetch_file(dir: &Path) -> Result<FetchFile, String> {
     Ok(file)
 }
 
-/// A page path from `fetch.json` must stay inside `pages/`. A hand-edited or
-/// poisoned `fetch.json` could otherwise point a URL at `../x` or an absolute
-/// path, and `fetch` would write there.
 fn check_page_path(rel: &str) -> Result<(), String> {
     let ok = rel.starts_with("pages/")
         && rel.len() > "pages/".len()
@@ -378,7 +357,6 @@ fn format_utc(secs: u64) -> String {
     format!("{y:04}-{m:02}-{d:02}T{hour:02}:{min:02}:{sec:02}Z")
 }
 
-/// Howard Hinnant's `civil_from_days`, counted from the Unix epoch.
 fn civil_from_days(days: i64) -> (i32, u32, u32) {
     let z = days + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
@@ -636,7 +614,6 @@ mod tests {
         assert_eq!(url::TIMEOUT_SECS, 30);
     }
 
-    /// One scripted response: URL, status, headers, body.
     type Scripted<'a> = (&'a str, u16, Vec<(&'a str, &'a str)>, &'a [u8]);
 
     fn script(pairs: Vec<Scripted<'_>>) -> Script {

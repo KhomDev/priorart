@@ -1,9 +1,3 @@
-//! The Claude Code plugin (`plugin/`) is linked to the crate: its version is the
-//! crates.io release it installs, so the plugin, the marketplace entry and
-//! `Cargo.toml` must carry the same version, and the plugin's skill must be the
-//! repository's skill byte for byte. A release that bumps one without the
-//! others fails here.
-
 use std::path::Path;
 
 fn root() -> &'static Path {
@@ -45,7 +39,6 @@ fn plugin_skill_is_the_repository_skill() {
     );
 }
 
-/// The directory blocks a plugin README under 40 words outside code blocks.
 #[test]
 fn plugin_readme_is_long_enough_for_the_directory() {
     let text = read("plugin/README.md");
@@ -98,8 +91,6 @@ fn the_installer_pins_the_plugin_version_and_only_uses_cargo() {
     );
 }
 
-/// Command bodies and their `allowed-tools` Bash rules must name the same
-/// `${CLAUDE_PLUGIN_ROOT}` path, with `:*` only as the trailing wildcard.
 #[test]
 fn command_allowed_tools_expand_the_plugin_root() {
     for name in ["check", "install", "upgrade"] {
@@ -131,8 +122,6 @@ fn command_allowed_tools_expand_the_plugin_root() {
     }
 }
 
-/// Claude Code connects a plugin MCP server at session start, before the
-/// pinned CLI may be installed. See `plugin/README.md`.
 #[test]
 fn the_plugin_does_not_declare_an_mcp_server() {
     assert!(!root().join("plugin/.mcp.json").exists());
@@ -140,7 +129,6 @@ fn the_plugin_does_not_declare_an_mcp_server() {
     assert!(plugin.get("mcpServers").is_none());
 }
 
-/// The directory blocks system files and refuses binaries in the plugin folder.
 #[test]
 fn the_plugin_folder_holds_only_text() {
     fn walk(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
@@ -172,8 +160,6 @@ fn the_plugin_folder_holds_only_text() {
     }
 }
 
-/// The MCP Registry refuses a description over 100 characters, which kept
-/// 0.2.4 out of it.
 #[test]
 fn the_registry_entry_is_one_the_registry_accepts() {
     let server = json("server.json");

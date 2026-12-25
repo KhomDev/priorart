@@ -1,8 +1,3 @@
-//! Property tests for the MCP server's request handling (`src/mcp.rs`): any
-//! JSON gets a well-formed answer or none, a client string never reaches
-//! priorart's command line as a flag or as a writing or networked command,
-//! and arbitrary bytes on stdin never panic the reader or the loop.
-
 use priorart::mcp::{self, Framing, Incoming, Policy, Ran, INVALID_PARAMS};
 use proptest::prelude::*;
 use serde_json::{json, Value};
@@ -94,7 +89,6 @@ fn arb_json() -> impl Strategy<Value = Value> {
     })
 }
 
-/// Arguments built from the tools' own keys, with adversarial values.
 fn arb_arguments() -> impl Strategy<Value = Value> {
     let value = prop_oneof![
         Just(Value::Null),
@@ -164,7 +158,6 @@ fn record(calls: &mut Vec<Vec<String>>) -> impl FnMut(&[String]) -> Result<Ran, 
     }
 }
 
-/// The commands a tool may start with (first two tokens).
 const COMMANDS: &[&[&str]] = &[
     &["check"],
     &["candidates"],
@@ -178,7 +171,6 @@ const COMMANDS: &[&[&str]] = &[
     &["rules"],
     &["rejections", "summary"],
 ];
-/// Flags that stand alone.
 const SWITCHES: &[&str] = &[
     "--json",
     "--fail-on-excluded",
@@ -187,7 +179,6 @@ const SWITCHES: &[&str] = &[
     "--strict",
     "--example-mode",
 ];
-/// Flags followed by one client value.
 const TAKES_VALUE: &[&str] = &[
     "--dossier",
     "--top-k",

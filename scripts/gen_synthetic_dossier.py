@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Write a synthetic program folder for the P3 performance measurement (M2).
-
-    python -I scripts/gen_synthetic_dossier.py --pages 500 --seed 3 --out DIR
-
-One page is one audit finding of about 3,000 bytes under audits/, with
-generated identifiers, plus scope.md, known-issues.md, program.yaml and one
-finding (finding.md) that shares identifiers with a page in the middle. Output
-is deterministic for a given --pages and --seed. Nothing here is real text.
-"""
 from __future__ import annotations
 
 import argparse

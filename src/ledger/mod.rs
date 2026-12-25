@@ -1,31 +1,15 @@
-//! Ledger schema v1 validation: the Rust port of bounty-economics
-//! `scripts/validate.py`.
-//!
-//! The ledger is the researcher's private transcription of a program's terms.
-//! The schema (schemas/ledger.schema.json, shipped byte-identical) checks
-//! unknown keys, types, enums and formats; this module also applies the rules a
-//! schema cannot express - above all that every entry is CITED, and that an
-//! unstated floor is never read as "Low pays".
-//!
-//! Output shape and exit codes are the Python validator's, so the ledger
-//! fixture files from its test suite remain golden files:
-//!   0 valid, 1 validation errors (or warnings under --strict), 2 parse/usage.
-
 use crate::vocab;
 use regex::RegexBuilder;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-/// The ledger format version this build implements.
 pub const SCHEMA_VERSION: u32 = 1;
 
-/// Days after which a `retrieved` date draws a staleness warning.
 pub const STALE_DAYS: i64 = 180;
 
 const FLOOR_STATUSES: [&str; 3] = ["documented", "unstated", "conflicting"];
 const FLOOR_SEVERITIES: [&str; 4] = ["critical", "high", "medium", "low"];
 
-/// Keys the schema allows on one entry.
 const ENTRY_KEYS: [&str; 13] = [
     "schema_version",
     "id",
@@ -45,7 +29,6 @@ const ENTRY_KEYS: [&str; 13] = [
 const EXCLUSION_KEYS: [&str; 3] = ["class", "clause", "pattern"];
 const AUDIT_KEYS: [&str; 4] = ["firm", "url", "covers", "known_issues"];
 
-/// One ledger file's findings.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct LedgerReport {
     pub ledger: String,
@@ -55,7 +38,6 @@ pub struct LedgerReport {
     pub warnings: Vec<String>,
 }
 
-/// The whole run.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Report {
     pub schema_version: u32,
@@ -69,7 +51,6 @@ pub struct Report {
     pub ledger: Option<String>,
 }
 
-/// Validate one or more ledger files. `Err` is a parse or IO failure (exit 2).
 pub fn validate(paths: &[PathBuf], strict: bool, example_mode: bool) -> Result<Report, String> {
     if paths.is_empty() {
         return Err("a ledger path is required. Pass at least one YAML file.".to_string());
@@ -180,8 +161,6 @@ fn validate_file(path: &Path, example_mode: bool) -> Result<LedgerReport, String
     })
 }
 
-/// Split a YAML stream into documents. Only a line that is exactly the
-/// separator counts, which is what YAML itself requires.
 fn split_documents(text: &str) -> Vec<String> {
     let mut docs = Vec::new();
     let mut cur = String::new();
@@ -590,9 +569,6 @@ fn is_slug(s: &str) -> bool {
 
 // ------------------------------------------------------- regex dialect
 
-/// Why a pattern is outside the dialect both the Python and the Rust engines
-/// share, or None. Ported from the Python validator, including the character
-/// class handling that keeps `[*+]` from being read as a possessive quantifier.
 pub fn dialect_problem(pattern: &str) -> Option<String> {
     let chars: Vec<char> = pattern.chars().collect();
     let n = chars.len();
@@ -702,8 +678,6 @@ fn brace_quantifier_closes(chars: &[char], close: usize) -> bool {
     saw_digit && j >= 0 && chars[j as usize] == '{'
 }
 
-/// Why a pattern is unusable, or None (compiles under the Rust engine and is in
-/// the shared dialect).
 pub fn regex_problem(pattern: &str) -> Option<String> {
     if let Some(reason) = dialect_problem(pattern) {
         return Some(format!(
@@ -718,13 +692,11 @@ pub fn regex_problem(pattern: &str) -> Option<String> {
 
 // ------------------------------------------------------------ placeholder hosts
 
-/// The reserved documentation domains (RFC 2606), including every subdomain.
 const RESERVED_EXAMPLE_DOMAINS: [&str; 3] = ["example.com", "example.org", "example.net"];
 const PLACEHOLDER_HOSTS: [&str; 4] = ["localhost", "127.0.0.1", "::1", "0.0.0.0"];
 const PLACEHOLDER_SUFFIXES: [&str; 2] = [".invalid", ".localhost"];
 const PLACEHOLDER_LABELS: [&str; 3] = ["todo", "tbd", "changeme"];
 
-/// The host of an http(s) URL, lowercased and without brackets or port.
 pub fn url_host(url: &str) -> Option<String> {
     let rest = url
         .strip_prefix("http://")
@@ -745,8 +717,6 @@ pub fn url_host(url: &str) -> Option<String> {
     }
 }
 
-/// The placeholder host in `url`, or None. A real host that merely contains
-/// the word "todo" is not a placeholder.
 pub fn placeholder_host(url: &str) -> Option<String> {
     let host = url_host(url)?;
     if PLACEHOLDER_HOSTS.contains(&host.as_str()) {
@@ -772,7 +742,6 @@ pub fn placeholder_host(url: &str) -> Option<String> {
 
 // -------------------------------------------------------------------- dates
 
-/// Days since 1970-01-01 for a UTC calendar date (Howard Hinnant's algorithm).
 fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     let y = if m <= 2 { y - 1 } else { y };
     let era = if y >= 0 { y } else { y - 399 } / 400;
@@ -783,7 +752,6 @@ fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
-/// The inverse: (year, month, day) from days since the epoch.
 fn civil_from_days(z: i64) -> (i64, i64, i64) {
     let z = z + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
@@ -797,8 +765,6 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
     (if m <= 2 { y + 1 } else { y }, m, d)
 }
 
-/// Days since the epoch for a strict YYYY-MM-DD date, or None when the string
-/// is not a real calendar date.
 pub fn parse_iso_date(iso: &str) -> Option<i64> {
     let b = iso.as_bytes();
     if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
@@ -823,8 +789,6 @@ pub fn parse_iso_date(iso: &str) -> Option<i64> {
     Some(days_from_civil(y, m, d))
 }
 
-/// Today in days since the epoch, UTC - the same clock the Python validator
-/// uses, so a date cannot be "future" in one tool and past in the other.
 pub fn today_days() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -833,13 +797,11 @@ pub fn today_days() -> i64 {
         .div_euclid(86_400)
 }
 
-/// Today as YYYY-MM-DD, UTC. Used by tests and by the taxonomies payload.
 pub fn today_iso() -> String {
     let (y, m, d) = civil_from_days(today_days());
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-/// The `--taxonomy --json` payload: the shipped vocabularies, machine-readable.
 pub fn taxonomy_payload() -> Result<Value, String> {
     let tiers: Value = serde_saphyr::from_str(vocab::TIER_SHAPES_YAML)
         .map_err(|e| format!("tier-shapes.yaml did not parse: {e}"))?;

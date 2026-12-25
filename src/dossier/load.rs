@@ -1,21 +1,10 @@
-//! Load and validate a dossier file.
-
 use crate::dossier::import;
 use crate::model::{Dossier, DOSSIER_SCHEMA};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// The build refuses to write a serialized dossier over this limit
-/// (`dossier::build::write_dossier`), so a dossier this build writes can be
-/// read. A pre-0.2.0 dossier over the limit (0.1.3 had no cap) is still
-/// refused here.
 pub const MAX_DOSSIER_BYTES: u64 = 64 * 1024 * 1024;
 
-/// Read a dossier. Rejects a file whose schema id is not DOSSIER_SCHEMA, so a
-/// stale or hand-written file cannot be read as if it were current.
-///
-/// The path must be a regular file, and the file must fit `MAX_DOSSIER_BYTES`;
-/// both are checked before the bytes are read.
 pub fn load(path: &Path) -> Result<Dossier, String> {
     let meta = import::require_regular_file_from(path, "dossier").map_err(|e| {
         format!(
@@ -92,9 +81,6 @@ fn check_dossier_size(path: &Path, len: u64) -> Result<(), String> {
     Ok(())
 }
 
-/// Find the dossier to use when the user passed no --dossier: exactly one
-/// .dossier file beside the finding. More than one is an error that names the
-/// candidates, because guessing would be worse.
 pub fn discover_beside(finding: &Path) -> Result<Option<PathBuf>, String> {
     // `Path::new("finding.md").parent()` is Some(""), and read_dir("") fails;
     // a bare file name means the current directory.

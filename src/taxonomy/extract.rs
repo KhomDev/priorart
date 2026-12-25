@@ -1,32 +1,12 @@
-//! Deterministic extraction of mechanism, impact and asset classes.
-//!
-//! The extractor is a lexicon with two guards. Negation: a cue negated in its
-//! own clause ("no reentrancy risk", "prevents reentrancy", "reentrancy is
-//! prevented") is skipped, but a second clause still asserts the class.
-//! Anti-cues: a cue occurrence inside the fix-side spelling of the same words
-//! ("reentrancy guard") is skipped unless the anti-cue is itself described as
-//! missing or absent ("the reentrancy guard is missing").
-//!
-//! There is no model, no network, no clock and no file access. Given the same
-//! text the output is byte-identical.
-
 use crate::taxonomy::{Class, Match, MechanismSet, Span, Taxonomy, ABSTAIN_NO_MECHANISM};
 use regex::Regex;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-/// The largest text `priorart taxonomy classify` accepts, in bytes. It matches
-/// the finding cap `priorart check` uses. The extractor itself is pure and
-/// takes any `&str`, but spans and the CLI are bounded by this.
 pub const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
 
-/// A finding with more than this many cue (or anti-cue) occurrences is
-/// pathological: a 16 MiB file of the same phrase would otherwise make the
-/// anti-cue containment check quadratic. The cap is deterministic (first
-/// occurrences in left-to-right order win) and far above any real finding.
 const MAX_OCCURRENCES: usize = 5_000;
 
-/// Words that flip the meaning of a cue when they precede it in its clause.
 const NEGATION_WORDS: &[&str] = &[
     "no",
     "not",
@@ -58,7 +38,6 @@ const NEGATION_WORDS: &[&str] = &[
     "wouldn't",
 ];
 
-/// Words that flip the meaning of a cue when they follow it in its clause.
 const POST_NEGATION_WORDS: &[&str] = &[
     "not",
     "never",
@@ -85,7 +64,6 @@ const POST_NEGATION_WORDS: &[&str] = &[
     "wouldn't",
 ];
 
-/// Verb stems that describe a fix rather than the defect.
 const MITIGATION_STEMS: &[&str] = &[
     "prevent",
     "mitigat",
@@ -101,9 +79,6 @@ const MITIGATION_STEMS: &[&str] = &[
     "safe",
 ];
 
-/// Nouns that name a protection. A negated cue that is itself followed by one
-/// of these is the ABSENCE of a protection, which is the defect: "no slippage
-/// protection" asserts the price-impact class.
 const PROTECTIVE_TOKENS: &[&str] = &[
     "protection",
     "protections",
@@ -146,10 +121,8 @@ const PROTECTIVE_TOKENS: &[&str] = &[
     "timelock",
 ];
 
-/// Multi-word protection names, matched as substrings of the lowercased text.
 const PROTECTIVE_PHRASES: &[&str] = &["access control", "access-control", "role check"];
 
-/// Words that mark an anti-cue as missing rather than present.
 const DEFICIENCY_BEFORE: &[&str] = &[
     "no",
     "not",
@@ -169,7 +142,6 @@ const DEFICIENCY_BEFORE: &[&str] = &[
     "forgotten",
 ];
 
-/// Words that mark an anti-cue as missing rather than present, after it.
 const DEFICIENCY_AFTER: &[&str] = &[
     "missing",
     "absent",
@@ -182,7 +154,6 @@ const DEFICIENCY_AFTER: &[&str] = &[
     "omitted",
 ];
 
-/// Words that turn a following mitigation verb into a description of the fix.
 const COPULAS: &[&str] = &[
     "is", "are", "was", "were", "be", "been", "being", "gets", "get", "can", "could", "would",
     "will", "must", "may", "might", "has", "have", "had",
@@ -195,7 +166,6 @@ struct Token {
     end: usize,
 }
 
-/// One cue or anti-cue occurrence, with the classes whose term it is.
 #[derive(Debug, Clone)]
 struct Occurrence {
     start: usize,
@@ -203,19 +173,15 @@ struct Occurrence {
     classes: Vec<String>,
 }
 
-/// A compiled class list: one alternation for its cues, one for its anti-cues.
 #[derive(Debug)]
 struct Category {
     cues: Option<Regex>,
     cue_classes: BTreeMap<String, Vec<String>>,
     anti_cues: Option<Regex>,
     anti_classes: BTreeMap<String, Vec<String>>,
-    /// Assets keep one match per class and term; root causes and impacts keep
-    /// one per class.
     per_term: bool,
 }
 
-/// The compiled taxonomy extractor.
 #[derive(Debug)]
 pub struct Extractor {
     taxonomy: &'static Taxonomy,
@@ -225,7 +191,6 @@ pub struct Extractor {
     symbols: BTreeSet<String>,
 }
 
-/// Classify one text with the compiled taxonomy.
 pub fn classify(text: &str) -> MechanismSet {
     extractor().classify(text)
 }
@@ -236,8 +201,6 @@ fn extractor() -> &'static Extractor {
 }
 
 impl Extractor {
-    /// Compile the three class lists. Compilation is deterministic and only
-    /// fails on an invalid vendored taxonomy, which the unit tests rule out.
     pub fn new(taxonomy: &'static Taxonomy) -> Self {
         let symbol_class = taxonomy.assets.iter().find(|c| c.id == "specific-token");
         let symbols = symbol_class
@@ -252,7 +215,6 @@ impl Extractor {
         }
     }
 
-    /// Classify one text. Pure: same input, same output, in the same build.
     pub fn classify(&self, text: &str) -> MechanismSet {
         let root_causes = self.root_causes.extract(text);
         let impacts = self.impacts.extract(text);
@@ -280,7 +242,6 @@ impl Extractor {
         }
     }
 
-    /// Named token symbols, only when the symbol is written inside quotes.
     fn specific_tokens(&self, text: &str) -> Vec<Match> {
         if self.symbols.is_empty() {
             return Vec::new();
@@ -328,8 +289,6 @@ impl Extractor {
     }
 }
 
-/// A single quote is an apostrophe when it follows a letter or digit
-/// ("don't", "users' funds"), not an opening quotation mark.
 fn is_apostrophe(text: &str, pos: usize) -> bool {
     text[..pos]
         .chars()
@@ -424,9 +383,6 @@ impl Category {
     }
 }
 
-/// Build one case-insensitive alternation over `terms`, wrapped in `\b` at
-/// every edge that is a word character so a cue never matches inside a longer
-/// word. Longer terms come first so the most specific spelling wins.
 fn alternation(terms: impl Iterator<Item = String>) -> Option<Regex> {
     let mut terms: Vec<String> = terms.collect();
     if terms.is_empty() {
@@ -490,8 +446,6 @@ fn is_clause_break(c: char) -> bool {
     matches!(c, '.' | ';' | ',' | ':' | '!' | '?')
 }
 
-/// Move `pos` down to the nearest character boundary, so a byte-window
-/// subtraction never slices a multi-byte character.
 fn floor_boundary(text: &str, mut pos: usize) -> usize {
     pos = pos.min(text.len());
     while pos > 0 && !text.is_char_boundary(pos) {
@@ -500,7 +454,6 @@ fn floor_boundary(text: &str, mut pos: usize) -> usize {
     pos
 }
 
-/// The byte offset just after the last clause break before `pos`.
 fn clause_start(text: &str, pos: usize) -> usize {
     text[..pos]
         .char_indices()
@@ -510,8 +463,6 @@ fn clause_start(text: &str, pos: usize) -> usize {
         .unwrap_or(0)
 }
 
-/// The end of the clause fragment that starts at `from`, capped at `max` bytes
-/// and stopping at clause punctuation.
 fn window_end(text: &str, from: usize, max: usize) -> usize {
     let mut end = from;
     for (i, c) in text[from..].char_indices() {
@@ -523,7 +474,6 @@ fn window_end(text: &str, from: usize, max: usize) -> usize {
     end
 }
 
-/// Lowercased word tokens in `text[from..to]`, with their byte offsets.
 fn tokens_in(text: &str, from: usize, to: usize) -> Vec<Token> {
     let mut out = Vec::new();
     let mut start: Option<usize> = None;
@@ -575,8 +525,6 @@ fn is_protective_token(token: &str) -> bool {
     PROTECTIVE_TOKENS.contains(&token)
 }
 
-/// Is the cue itself, or the text immediately after it, a protection noun?
-/// Such a cue is a missing-protection claim, not an absence claim.
 fn follows_protective(text: &str, start: usize, end: usize) -> bool {
     let cue_low = text[start..end].to_lowercase();
     if protective(&cue_low) {
@@ -593,12 +541,6 @@ fn protective(low: &str) -> bool {
     word_tokens(low).any(|t| is_protective_token(&t))
 }
 
-/// Is the cue negated by its own clause?
-///
-/// A negation word ("no", "without") in front of a cue that is itself followed
-/// by a protection noun is the ABSENCE of that protection, so it counts as
-/// evidence: "no reentrancy protection" asserts the class. A mitigation verb
-/// ("prevents") negates regardless of what follows.
 fn is_negated(text: &str, start: usize, end: usize) -> bool {
     let protective = follows_protective(text, start, end);
     let from = clause_start(text, start).max(floor_boundary(text, start.saturating_sub(96)));
@@ -638,7 +580,6 @@ fn is_negated(text: &str, start: usize, end: usize) -> bool {
     post_negated(text, end)
 }
 
-/// Is the cue followed by a negation or by "is/are/... <mitigation>"?
 fn post_negated(text: &str, end: usize) -> bool {
     let stop = window_end(text, end, 32);
     let toks = tokens_in(text, end, stop);
@@ -663,8 +604,6 @@ fn post_negated(text: &str, end: usize) -> bool {
     has_copula_mitigation(&toks)
 }
 
-/// "is prevented", "has been mitigated", "gets guarded", "is checked": a
-/// copula followed by a mitigation or protection word within two tokens.
 fn has_copula_mitigation(toks: &[Token]) -> bool {
     for i in 0..toks.len() {
         if !is_copula(&toks[i].text) {
@@ -679,7 +618,6 @@ fn has_copula_mitigation(toks: &[Token]) -> bool {
     false
 }
 
-/// An anti-cue is a fix mention unless the text describes it as missing.
 fn anti_cue_is_fix_mention(text: &str, start: usize, end: usize) -> bool {
     !(deficiency_before(text, start) || deficiency_after(text, end))
 }

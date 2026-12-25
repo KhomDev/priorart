@@ -1,9 +1,3 @@
-//! The Anthropic Directory plugin (`plugin-directory/`) must stay inside the
-//! rules the Directory applies to an unverified publisher: no hooks, no
-//! `bin/` installer, no shell `allowed-tools`, a square PNG icon, no image
-//! or font references in the tree except that icon, and a privacy-policy URL.
-//! The full plugin in `plugin/` is a different tree and is not checked here.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -30,8 +24,6 @@ fn crate_version() -> String {
 const ALLOWED_TOOLS: &[&str] = &["Read", "Grep", "Glob", "LS"];
 const COMMANDS: &[&str] = &["check", "install", "upgrade"];
 
-/// The Directory build must not grow a hook or an installer. Those belong
-/// only in `plugin/`.
 #[test]
 fn the_lite_plugin_has_no_hooks_and_no_bin() {
     let root = lite();
@@ -65,9 +57,6 @@ fn the_lite_plugin_has_no_hooks_and_no_bin() {
     }
 }
 
-/// Command frontmatter may list only the read-only tools the Directory
-/// allows, and may not use `$` (no plugin-root expansion, no
-/// shell parameters).
 #[test]
 fn lite_command_allowed_tools_are_read_only() {
     for name in COMMANDS {
@@ -120,8 +109,6 @@ fn lite_command_allowed_tools_are_read_only() {
     }
 }
 
-/// The Directory form requires a square PNG icon, 512–2048 px on a side and
-/// under 2 MiB, at `.claude-plugin/icon.png`.
 #[test]
 fn lite_plugin_icon_meets_directory_rules() {
     let path = lite().join(".claude-plugin/icon.png");
@@ -180,8 +167,6 @@ fn lite_plugin_manifest_and_skill_are_present() {
     }
 }
 
-/// The marketplace may list the lite plugin as a second entry. The full
-/// plugin entry, which `tests/plugin.rs` pins, must stay on `./plugin`.
 #[test]
 fn marketplace_lists_the_lite_plugin_without_replacing_the_full_one() {
     let want = crate_version();
@@ -206,10 +191,6 @@ fn marketplace_lists_the_lite_plugin_without_replacing_the_full_one() {
     );
 }
 
-/// The Directory validator refuses a listing when a file in the plugin tree
-/// other than the required `.claude-plugin/icon.png` is an image or a font,
-/// or when a text file in that tree names one (a README badge, an `![...]`,
-/// an `<img>`, a `.png` path, and so on).
 #[test]
 fn lite_tree_has_no_image_or_font_refs_except_the_icon() {
     let root = lite();
@@ -265,8 +246,6 @@ fn lite_tree_has_no_image_or_font_refs_except_the_icon() {
     }
 }
 
-/// The Directory listing reads these URLs from plugin.json. They point at
-/// files on `main` in this repository.
 #[test]
 fn lite_plugin_json_sets_privacy_and_listing_urls() {
     let plugin = json("plugin-directory/.claude-plugin/plugin.json");
@@ -286,9 +265,6 @@ fn lite_plugin_json_sets_privacy_and_listing_urls() {
     );
 }
 
-/// Unverified publishers cannot ship a plugin that tells Claude or the user
-/// to add, configure or register a local server. This Directory build covers
-/// only the priorart CLI, so no file in the tree may mention MCP.
 #[test]
 fn lite_tree_does_not_mention_mcp() {
     for entry in walk(&lite()) {

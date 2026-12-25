@@ -1,9 +1,3 @@
-//! Black-box tests for the `anchors` command family.
-//!
-//! The fixture repository is `tests/fixtures/anchors-repo/`: four Solidity
-//! files, one of them a deliberate syntax error, with inheritance, internal
-//! calls and state writes.
-
 #[allow(dead_code)]
 mod support;
 

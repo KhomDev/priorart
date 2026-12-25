@@ -1,11 +1,3 @@
-//! Read a saved, offline program folder into sources and items.
-//!
-//! Nothing here fetches a URL and nothing invents content. A page is a file
-//! the user saved; a saved `.html` page is converted to text by
-//! [`crate::dossier::html`]; a PDF is read from disk, with pdftotext as a
-//! fallback when the uncompressed scrape finds nothing. A PDF that cannot be
-//! read is a warning and a skipped source, never a panic.
-
 use crate::dossier::{html, sha256};
 use crate::matching::{collapse, evidence_quote, mechanism_of, Profile};
 use crate::model::{Item, Payout, PriorAudit, Program, Source};
@@ -20,34 +12,18 @@ use std::sync::{mpsc, Arc};
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// Limits on one build. A folder over a limit is a usage error (exit 2) that
-/// names the limit; the build never reads without bound. They are constants,
-/// not flags: a larger audit is converted or split, and docs/dossier.md says so.
 pub const MAX_INPUT_BYTES: u64 = 64 * 1024 * 1024;
-/// Documents read from one program folder, across scope, known issues and audits.
 pub const MAX_INPUT_FILES: usize = 1_000;
-/// Total bytes of the documents read from one program folder.
 pub const MAX_TOTAL_BYTES: u64 = 512 * 1024 * 1024;
-/// Directory depth under audits/.
 pub const MAX_WALK_DEPTH: usize = 16;
-/// Directory entries visited under audits/, files and folders alike.
 pub const MAX_WALK_ENTRIES: usize = 10_000;
 
-/// pdftotext runs for at most this long, then is killed. A source that times
-/// out is skipped with a warning, like any other PDF that yields no text.
 pub const PDFTOTEXT_TIMEOUT: Duration = Duration::from_secs(60);
-/// pdftotext may write this many bytes to stdout. More and it is killed.
 pub const PDFTOTEXT_MAX_OUTPUT: usize = 16 * 1024 * 1024;
-/// Stderr kept for an error message. The rest is read and discarded, so a
-/// chatty child cannot block on a full pipe.
 const PDFTOTEXT_MAX_STDERR: usize = 4096;
 
-/// Options for reading one program folder.
 #[derive(Debug, Clone, Copy)]
 pub struct ImportOptions {
-    /// Run `pdftotext` when the in-process scrape finds no text. `build
-    /// --no-pdftotext` turns this off, and then a PDF the built-in scrape
-    /// cannot read is reported unread, never handed to poppler.
     pub use_pdftotext: bool,
 }
 
@@ -59,19 +35,14 @@ impl Default for ImportOptions {
     }
 }
 
-/// One program folder, read.
 #[derive(Debug)]
 pub struct Imported {
     pub program: Program,
     pub sources: Vec<Source>,
     pub items: Vec<Item>,
-    /// Warnings for the caller to print. A skipped input is always listed.
     pub notes: Vec<String>,
 }
 
-/// program.yaml, as a user writes it. Unknown keys are ignored on purpose:
-/// real engagement notes grow extra fields, and dropping the file over a key
-/// this build does not read would be worse than ignoring it.
 #[derive(Debug, Default, serde::Deserialize)]
 struct ProgramFile {
     #[serde(default)]
@@ -119,15 +90,10 @@ struct PriorAuditFile {
     known_issues: Vec<String>,
 }
 
-/// Read a program directory with the default options.
-///
-/// Returns a usage error only when the directory or its layout is unusable; a
-/// single unreadable input is a note.
 pub fn read_program_dir(dir: &Path, program_override: Option<&str>) -> Result<Imported, String> {
     read_program_dir_with(dir, program_override, &ImportOptions::default())
 }
 
-/// Read a program directory with explicit options.
 pub fn read_program_dir_with(
     dir: &Path,
     program_override: Option<&str>,
@@ -407,8 +373,6 @@ fn program_of(
     })
 }
 
-/// Lowercase slug: letters, digits, dot, dash, underscore; runs of other
-/// characters become one dash. Empty input yields None.
 pub fn slug(raw: &str) -> Option<String> {
     let mut out = String::new();
     for c in raw.chars() {
@@ -466,8 +430,6 @@ fn find_one(
     }
 }
 
-/// Regular documents in `pages/`, sorted by name. Symlinks are named and
-/// skipped. `fetch.json` is not a page.
 fn collect_saved_pages(dir: &Path, notes: &mut Vec<String>) -> Result<Vec<PathBuf>, String> {
     let pages = dir.join("pages");
     let meta = match fs::symlink_metadata(&pages) {
@@ -523,16 +485,13 @@ fn display_name(path: &Path) -> String {
         .unwrap_or_else(|| path.display().to_string())
 }
 
-/// What the walk under audits/ has seen so far.
 #[derive(Default)]
 struct Walk {
     docs: Vec<PathBuf>,
-    /// Symlinks and special files that were skipped, with the kind to print.
     skipped: Vec<(PathBuf, &'static str)>,
     entries: usize,
 }
 
-/// The walk's limits, a parameter so a test can exercise them with small values.
 #[derive(Clone, Copy)]
 struct WalkLimits {
     depth: usize,
@@ -607,7 +566,6 @@ fn file_len(path: &Path) -> Result<u64, String> {
     Ok(require_regular_file(path)?.len())
 }
 
-/// The kind of file a `symlink_metadata` reports, for an error message.
 fn file_kind(ft: &fs::FileType) -> &'static str {
     if ft.is_symlink() {
         "a symlink"
@@ -620,20 +578,10 @@ fn file_kind(ft: &fs::FileType) -> &'static str {
     }
 }
 
-/// Reject anything that is not a regular file before it is opened.
-///
-/// A symlink can point outside the program folder, a FIFO can block the build
-/// forever, and a device is not page text. This is a named boundary, not an
-/// atomic open: the check and the later read are separate system calls, so a
-/// concurrent writer can still swap the path between them. A local writer can
-/// choose the bytes anyway; the goal is to refuse an accidental or stale
-/// symlink/FIFO, not to sandbox the folder.
 pub fn require_regular_file(path: &Path) -> Result<fs::Metadata, String> {
     require_regular_file_from(path, "file")
 }
 
-/// [`require_regular_file`], with the role name (`finding`, `dossier`) that the
-/// caller's error message should carry.
 pub fn require_regular_file_from(path: &Path, what: &str) -> Result<fs::Metadata, String> {
     let meta = fs::symlink_metadata(path)
         .map_err(|e| format!("cannot read {what} {}: {e}", path.display()))?;
@@ -648,14 +596,11 @@ pub fn require_regular_file_from(path: &Path, what: &str) -> Result<fs::Metadata
     Ok(meta)
 }
 
-/// Read a regular file, refusing symlinks and special files first.
 pub fn read_regular_file(path: &Path) -> Result<Vec<u8>, String> {
     require_regular_file(path)?;
     fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))
 }
 
-/// Refuse a folder over the count, per-file or total size limits, before any
-/// file is read. The error names the limit and the file that broke it.
 fn check_input_limits(
     found: &[(PathBuf, &str)],
     max_files: usize,
@@ -709,7 +654,6 @@ fn is_doc(path: &Path) -> bool {
     )
 }
 
-/// One input file, hashed and decoded once.
 struct Input {
     kind: String,
     rel_path: String,
@@ -719,8 +663,6 @@ struct Input {
     is_yaml: bool,
     text: Option<String>,
     warning: Option<String>,
-    /// HTML that converted to no readable text. The source is still recorded;
-    /// the build says why there are no items from it.
     empty_html: bool,
 }
 
@@ -816,16 +758,10 @@ pub fn strip_bom(s: &str) -> String {
     s.strip_prefix('\u{feff}').unwrap_or(s).to_string()
 }
 
-/// Extract text from a PDF with the default policy: the uncompressed literal
-/// scrape first, then pdftotext. A missing pdftotext is a clear error message,
-/// never a panic.
 pub fn pdf_to_text(path: &Path) -> Result<String, String> {
     pdf_to_text_with(path, true)
 }
 
-/// Extract text from a PDF. `use_pdftotext` false means the built-in scrape is
-/// the only reader: when it finds no text, the source is reported unread and
-/// no native parser is started.
 pub fn pdf_to_text_with(path: &Path, use_pdftotext: bool) -> Result<String, String> {
     // A PDF is read as a regular file like every other input: a symlink, FIFO
     // or device is refused by name before anything is opened.
@@ -851,10 +787,6 @@ pub fn pdf_to_text_with(path: &Path, use_pdftotext: bool) -> Result<String, Stri
         .map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// The pdftotext executable on PATH, or None. Only absolute PATH entries are
-/// searched. A relative entry is the current directory in disguise, and on
-/// Windows `Command::new` would also search the current directory first, so
-/// the lookup is done here and the child is started by its full path.
 pub fn find_on_path(path_var: Option<&OsStr>) -> Option<PathBuf> {
     let names: &[&str] = if cfg!(windows) {
         &["pdftotext.exe", "pdftotext.bat", "pdftotext.cmd"]
@@ -875,14 +807,6 @@ pub fn find_on_path(path_var: Option<&OsStr>) -> Option<PathBuf> {
     None
 }
 
-/// Run `pdftotext -layout -q <pdf> -` with a time limit and an output limit.
-///
-/// The PDF is passed as an absolute path. An absolute path never starts with
-/// `-`, so pdftotext cannot read a file name as an option, and it does not
-/// depend on the current directory. A child that runs past `timeout`, or
-/// writes more than `max_output` bytes to stdout, is killed and this returns
-/// an error. Reader threads are not joined after a kill: a grandchild that
-/// still holds the pipe must not block the build.
 pub fn run_pdftotext(
     program: &Path,
     pdf: &Path,
@@ -974,21 +898,10 @@ pub fn run_pdftotext(
     }
 }
 
-/// Start the child, retrying a few times when the executable is busy.
-///
-/// Executing a file that was written a moment earlier can fail with ETXTBSY
-/// (os error 26) on Linux, or a sharing violation (os error 32) on Windows,
-/// when another thread forked while the file was still open for writing: the
-/// forked child holds the write handle until it execs. The test suite does
-/// exactly that (it writes a fake `pdftotext` and runs it while other tests
-/// spawn processes), and so can any tool that installs `pdftotext` while a
-/// build runs. Only those two errors are retried, ten times, 20 ms apart; any
-/// other error is returned at once.
 fn spawn_with_retry(cmd: &mut Command) -> std::io::Result<std::process::Child> {
     retry_while_busy(|| cmd.spawn())
 }
 
-/// The retry loop of `spawn_with_retry`, apart so a test can count attempts.
 fn retry_while_busy<T>(mut start: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
     let mut last = None;
     for _ in 0..10 {
@@ -1004,8 +917,6 @@ fn retry_while_busy<T>(mut start: impl FnMut() -> std::io::Result<T>) -> std::io
     Err(last.expect("a retryable error was recorded"))
 }
 
-/// Read a pipe to its end, keeping at most `max` bytes. Past `max`, the
-/// reader sets the flag and stops; the caller kills the child.
 fn read_capped(mut pipe: impl Read, max: usize, overflow: &AtomicBool) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     let mut chunk = [0u8; 8192];
@@ -1025,7 +936,6 @@ fn read_capped(mut pipe: impl Read, max: usize, overflow: &AtomicBool) -> Result
     }
 }
 
-/// Read a pipe to its end, keeping the first `max` bytes and discarding the rest.
 fn read_head(mut pipe: impl Read, max: usize) -> Vec<u8> {
     let mut kept = Vec::new();
     let mut chunk = [0u8; 1024];
@@ -1039,15 +949,6 @@ fn read_head(mut pipe: impl Read, max: usize) -> Vec<u8> {
     kept
 }
 
-/// Pull literal strings out of an uncompressed PDF. Compressed streams are
-/// left for pdftotext. This is enough for a text-showing PDF that was not
-/// deflated, and it does not pretend to be a PDF parser.
-///
-/// A literal's bytes are decoded as UTF-16BE or UTF-16LE when they start with
-/// the matching byte-order mark (the usual way a PDF carries non-Latin text),
-/// as UTF-8 when they are valid UTF-8, and byte-per-character only as a last
-/// resort. Before 0.2.0 every byte became a Latin-1 char, so a UTF-16 literal
-/// produced text interleaved with NUL characters.
 pub fn scrape_pdf_literals(bytes: &[u8]) -> String {
     let mut out = String::new();
     let mut i = 0usize;
@@ -1138,9 +1039,6 @@ fn starts_with_bytes(bytes: &[u8], at: usize, needle: &[u8]) -> bool {
     bytes.len() >= at + needle.len() && &bytes[at..at + needle.len()] == needle
 }
 
-/// Decode one PDF literal's bytes. A BOM picks UTF-16; valid UTF-8 is used as
-/// UTF-8; otherwise each byte is one character, which is the old behaviour and
-/// only a fallback.
 fn decode_pdf_string(bytes: &[u8]) -> String {
     if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
         return utf16_to_string(rest, u16::from_be_bytes);
@@ -1166,7 +1064,6 @@ fn utf16_to_string(bytes: &[u8], decode: fn([u8; 2]) -> u16) -> String {
 
 // ------------------------------------------------------------ extraction
 
-/// A line plus the page it falls on, so every item carries a real page number.
 struct Line {
     text: String,
     page: usize,
@@ -1186,7 +1083,6 @@ fn lines_with_pages(text: &str) -> Vec<Line> {
     out
 }
 
-/// A section: heading plus the lines under it.
 struct Section {
     heading: Option<String>,
     page: usize,
@@ -1376,8 +1272,6 @@ fn is_issue_heading(h: &str) -> bool {
         })
 }
 
-/// The final URL `priorart fetch` recorded for this relative path, if any.
-/// A missing or unreadable `fetch.json` leaves relative links relative.
 fn fetch_base(root: &Path, rel: &str) -> Option<String> {
     let bytes = fs::read(root.join("fetch.json")).ok()?;
     let value: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
@@ -1393,7 +1287,6 @@ fn fetch_base(root: &Path, rel: &str) -> Option<String> {
     None
 }
 
-/// A line whose only text is a severity word, optionally as a markdown heading.
 fn severity_only(line: &str) -> Option<&'static str> {
     let t = line.trim().trim_start_matches('#').trim();
     let t = t.trim_end_matches(':').trim();
@@ -1427,9 +1320,6 @@ fn strip_bullet_marker(line: &str) -> String {
         .to_string()
 }
 
-/// A reward amount, as opposed to a sentence that merely mentions a sum of
-/// assets at risk. "When a minimum of 2,000,000 USD of assets is at risk" is
-/// not a tier; "Reward: Minimum …, Maximum …" and "Max: $…" are.
 fn is_reward_amount_line(line: &str) -> bool {
     let t = strip_bullet_marker(line).to_ascii_lowercase();
     let money = t.contains('$')
@@ -1448,9 +1338,6 @@ fn is_reward_amount_line(line: &str) -> bool {
         || t.contains("up to")
 }
 
-/// Put a bare severity label on the reward lines that follow it. A block
-/// boundary already ended the previous line; this stops that label being read
-/// as the previous tier's severity.
 fn attach_forward_severity(text: &str) -> String {
     let lines: Vec<&str> = text.split('\n').collect();
     let mut out: Vec<String> = Vec::new();
@@ -1553,9 +1440,6 @@ fn is_impact_line(text: &str) -> bool {
     rest.chars().filter(|c| c.is_ascii_alphanumeric()).count() >= 3
 }
 
-/// What one program-page bullet is. A payout tier needs a severity and an
-/// amount on the same line. An impacts row (severity, no amount) is an
-/// `impact`. A GitHub code URL or an explorer address is a `scope-path`.
 fn program_bullet_kind(heading: &str, bullet: &str) -> Option<&'static str> {
     if is_payout_tier_line(bullet) {
         return Some("payout-tier");
@@ -1785,7 +1669,6 @@ fn extract_audit(text: &str, source_id: &str, title: &str) -> Vec<Item> {
     out
 }
 
-/// Whitespace-collapsed one-line excerpt, used when printing an item.
 pub fn excerpt(text: &str) -> String {
     collapse(text)
 }
@@ -1913,7 +1796,6 @@ mod tests {
         assert!(text.contains("ABC"), "{text:?}");
     }
 
-    /// A fresh directory for one test's files.
     fn scratch(label: &str) -> PathBuf {
         static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let n = N.fetch_add(1, Ordering::SeqCst);
@@ -1924,11 +1806,6 @@ mod tests {
         dir
     }
 
-    /// Write a stand-in for pdftotext whose body is a shell script, and return
-    /// the program to run. Unix: an executable script. Windows: a .bat that runs
-    /// the script under bash, as realism-gate's fake forge does. Written under a
-    /// temporary name and renamed into place, so nothing execs a file still open
-    /// for writing.
     fn fake_pdftotext(dir: &Path, body: &str) -> PathBuf {
         let script = dir.join(if cfg!(windows) {
             "pdftotext.sh"
@@ -2485,7 +2362,6 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
-    /// A pipe that hands out these results one read at a time, then ends.
     struct Scripted(std::collections::VecDeque<std::io::Result<Vec<u8>>>);
 
     impl Read for Scripted {

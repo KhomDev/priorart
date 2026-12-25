@@ -1,10 +1,3 @@
-//! Input trust boundaries: only regular files are read, and a finding, a
-//! dossier or a program folder cannot be used to make the tool read without
-//! bound.
-//!
-//! OS-specific cases skip cleanly: creating a symlink needs a privilege on
-//! Windows, and a FIFO needs a Unix system with `mkfifo`.
-
 #[allow(dead_code)]
 mod support;
 
@@ -65,9 +58,6 @@ fn symlink_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
     }
 }
 
-/// True only when the host refused the call for this account (Windows without
-/// SeCreateSymbolicLinkPrivilege). A missing parent or a name collision is a
-/// test bug, not a reason to skip.
 fn symlink_denied(e: &std::io::Error) -> bool {
     e.kind() == std::io::ErrorKind::PermissionDenied || e.raw_os_error() == Some(1314)
 }
@@ -551,8 +541,6 @@ fn hold_without_share(path: &Path) -> std::fs::File {
         .expect("open the file with no sharing")
 }
 
-/// chmod 000 the path and report whether the current user really cannot read
-/// it. Root can read a mode-000 file, so the caller skips there.
 #[cfg(unix)]
 fn deny_read(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
@@ -754,8 +742,6 @@ fn the_build_summary_prints_the_dossier_path_with_forward_slashes() {
 
 // --------------------------------------------------------- pdftotext policy
 
-/// A compressed-stream PDF: the in-process scrape finds no text, so only a
-/// pdftotext call can read it.
 fn compressed_pdf() -> Vec<u8> {
     let mut pdf = b"%PDF-1.4\n1 0 obj\n<< /Length 8 /Filter /FlateDecode >>\nstream\n".to_vec();
     pdf.extend_from_slice(&[0x78, 0x9c, 0x01, 0x02, 0x00, 0xff, 0xfe, 0x01, 0x02]);

@@ -1,38 +1,16 @@
-//! Identifier matching, and the lexical gates that read a finding.
-//!
-//! Word overlap does not work. The measured Jaccard between a rejection
-//! description and the report it describes is about 0.024, so this matcher
-//! scores code identifiers (contract, function and error names, file paths)
-//! and requires at least two shared strong identifiers before a prior item is
-//! reported at all. Prose that shares only ordinary words scores nothing.
-//!
-//! The threshold is a stated heuristic, calibrated on the public corpus. The
-//! measured false-alarm and recall numbers, the three matcher revisions and the
-//! resulting 0.1.0 ship decision are in docs/benchmark.md and are deliberately
-//! not repeated here, so there is one place to update and one place to be wrong.
-
 use crate::model::Item;
 use regex::Regex;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
-/// Minimum shared strong identifiers before a prior item is reported.
 pub const MIN_SHARED_IDENTIFIERS: usize = 2;
 
-/// How many ranked prior items the text output shows by default.
 pub const DEFAULT_TOP_K: usize = 5;
 
-/// The largest --top-k accepted; larger values are a usage error.
 pub const MAX_TOP_K: usize = 50;
 
-/// A symbol that appears in more than this share of the items sharing a symbol
-/// with the finding is treated as generic and never counts toward the
-/// threshold. An identifier that appears once is always specific, however
-/// small the dossier.
 pub const GENERIC_DF_PERCENT: usize = 20;
 
-/// Language keywords and names that appear in almost every report. They are
-/// not evidence that two findings share a root cause.
 const STOP_IDENTS: &[&str] = &[
     "function",
     "mapping",
@@ -156,7 +134,6 @@ static SEVERITY_ROW: LazyLock<Regex> = LazyLock::new(|| {
     .expect("severity row")
 });
 
-/// A severity claimed by a finding, ordered so the floor comparison is total.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Severity {
     Informational,
@@ -188,7 +165,6 @@ impl Severity {
         }
     }
 
-    /// Title case, for prose. The JSON always uses label().
     pub fn display(self) -> &'static str {
         match self {
             Severity::Critical => "Critical",
@@ -200,8 +176,6 @@ impl Severity {
     }
 }
 
-/// The severity the finding claims, from a "Severity: High" line or a
-/// "| Severity | High |" table row. Never inferred from prose.
 pub fn claimed_severity(text: &str) -> Option<Severity> {
     SEVERITY_LINE
         .captures(text)
@@ -211,21 +185,11 @@ pub fn claimed_severity(text: &str) -> Option<Severity> {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Profile {
-    /// Symbol identifiers, lowercased for comparison: functions, errors,
-    /// contracts, qualified names, backticked spans. These are what the >=2
-    /// threshold counts.
     pub symbols: BTreeSet<String>,
-    /// File paths, lowercased. Shown as shared evidence and used to break ties,
-    /// but never enough on their own: in the public benchmark, path-only matches
-    /// grouped unrelated findings that merely lived in the same repository.
     pub paths: BTreeSet<String>,
-    /// The identifier as it was written, keyed by its lowercased form, so a
-    /// dossier stores FeeLedger rather than feeledger and a rebuilt
-    /// profile still recognises it as a symbol.
     display: std::collections::BTreeMap<String, String>,
 }
 
-/// One extracted identifier: key for comparison, original for display.
 struct Ident {
     key: String,
     original: String,
@@ -264,7 +228,6 @@ impl Profile {
         }
     }
 
-    /// Every identifier, symbols first, in the form it was written.
     pub fn all_identifiers(&self) -> Vec<String> {
         let render = |set: &BTreeSet<String>| -> Vec<String> {
             set.iter()
@@ -282,7 +245,6 @@ impl Profile {
     }
 }
 
-/// Is this identifier a file path rather than a symbol?
 fn is_path_ident(id: &str) -> bool {
     if id.contains('/') {
         return true;
@@ -293,11 +255,6 @@ fn is_path_ident(id: &str) -> bool {
         .is_some_and(|ext| id.contains('.') && SOURCE_EXTS.contains(&ext))
 }
 
-/// Decide whether a raw candidate is a strong identifier, and which class.
-///
-/// Strength is decided on the text as written, before lowercasing: a
-/// 12-character camelCase contract name is a symbol, and lowercasing it first
-/// would make it look like an ordinary word.
 fn classify_ident(raw: &str) -> Option<Ident> {
     let t = raw
         .trim()
@@ -354,7 +311,6 @@ fn candidates(text: &str) -> Vec<String> {
     out
 }
 
-/// Collapse whitespace and cap at a length, so a quote stays quotable.
 pub fn collapse(s: &str) -> String {
     let one = s.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut out: String = one.chars().take(220).collect();
@@ -364,12 +320,8 @@ pub fn collapse(s: &str) -> String {
     out
 }
 
-/// A quote may run to this many characters before it is windowed instead.
 pub const MAX_QUOTE_CHARS: usize = 320;
 
-/// Words that flip the meaning of a match when they precede it in its clause.
-/// The apostrophe forms are listed explicitly because `tokens` keeps an ASCII
-/// apostrophe inside a word: without them, `isn't` would not match `isn`.
 const NEGATION_CUES: [&str; 28] = [
     "no",
     "not",
@@ -401,17 +353,12 @@ const NEGATION_CUES: [&str; 28] = [
     "wouldn't",
 ];
 
-/// Negation that follows a match: "X is not used", "X isn't reachable". Only
-/// explicit not-forms count here, so "stale but there is no pause" does not
-/// negate "stale".
 const POST_NEGATION_CUES: [&str; 21] = [
     "not", "never", "without", "cannot", "isn", "aren", "wasn", "weren", "doesn", "didn", "isn't",
     "aren't", "wasn't", "weren't", "doesn't", "didn't", "can't", "won't", "don't", "couldn't",
     "wouldn't",
 ];
 
-/// The clause fragment after a match, at most 16 characters, stopping at
-/// clause punctuation.
 fn after_window(low: &str, end: usize) -> &str {
     let mut right = end;
     for (i, c) in low[end..].char_indices() {
@@ -433,8 +380,6 @@ fn is_clause_break(c: char) -> bool {
     matches!(c, '.' | ';' | ',' | ':' | '!' | '?')
 }
 
-/// Tokens before a match with their byte offset, so a cue outside the narrow
-/// window can still be paired with a "without" inside it.
 fn tokens_with_pos(window: &str) -> Vec<(String, usize)> {
     let mut out = Vec::new();
     let mut start: Option<usize> = None;
@@ -451,12 +396,6 @@ fn tokens_with_pos(window: &str) -> Vec<(String, usize)> {
     out
 }
 
-/// Whether a negation cue before the match flips its meaning.
-///
-/// The narrow window is 24 characters, but the idiom "not without X" can put
-/// `not` just outside it. A cue outside the window is therefore considered
-/// only when it is paired with a `without` inside the window; a lone "no" about
-/// something else in the clause stays ignored.
 fn clause_negates(low: &str, start: usize) -> bool {
     let mut left = 0usize;
     for (i, c) in low[..start].char_indices().rev() {
@@ -486,11 +425,6 @@ fn clause_negates(low: &str, start: usize) -> bool {
     false
 }
 
-/// Is the match at [start, end) negated by a cue in its own clause?
-///
-/// Cues before the match count, and so do explicit not-forms after it. The
-/// window is deliberately narrow: "no pause" in the same sentence must not
-/// negate an oracle claim three words later.
 pub fn negated_near(low: &str, start: usize, end: usize) -> bool {
     if start > low.len()
         || end > low.len()
@@ -506,7 +440,6 @@ pub fn negated_near(low: &str, start: usize, end: usize) -> bool {
     tokens(after).any(|token| POST_NEGATION_CUES.contains(&token.as_str()))
 }
 
-/// Does the needle appear at least once without a negation cue beside it?
 pub fn contains_unnegated(haystack_low: &str, needle_low: &str) -> bool {
     if needle_low.is_empty() {
         return false;
@@ -526,7 +459,6 @@ pub fn contains_unnegated(haystack_low: &str, needle_low: &str) -> bool {
     false
 }
 
-/// The first unnegated match of a regex, lowercased.
 pub fn find_unnegated(re: &Regex, text: &str) -> Option<String> {
     let low = text.to_lowercase();
     // Match against the lowercased text so the offsets used for the negation
@@ -539,13 +471,6 @@ pub fn find_unnegated(re: &Regex, text: &str) -> Option<String> {
     None
 }
 
-/// The excerpt a dossier item quotes.
-///
-/// The quote is the sentence that names a strong identifier, returned whole. A
-/// sentence longer than MAX_QUOTE_CHARS is windowed around the identifier at a
-/// word boundary with ellipses, never cut at a fixed length mid-clause. A
-/// period inside an identifier (FeeLedger.distributeFees) is not a
-/// sentence boundary.
 pub fn evidence_quote(text: &str) -> String {
     let profile = Profile::from_text(text);
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -598,9 +523,6 @@ pub fn evidence_quote(text: &str) -> String {
     out
 }
 
-/// Split text into sentences. A terminator only ends a sentence when it is
-/// followed by whitespace or the end of the text, so identifiers containing
-/// dots stay intact.
 fn sentences(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let bytes = text.as_bytes();
@@ -626,7 +548,6 @@ fn sentences(text: &str) -> Vec<&str> {
     out
 }
 
-/// Path-like tokens in a text, normalised to forward slashes, URLs excluded.
 pub fn extract_paths(text: &str) -> Vec<String> {
     let no_urls = URL_RE.replace_all(text, " ");
     let mut out: Vec<String> = Vec::new();
@@ -673,7 +594,6 @@ fn glob_match(pattern: &str, path: &str) -> bool {
     Regex::new(&re).is_ok_and(|r| r.is_match(path))
 }
 
-/// Is the cited path inside the scope entry?
 pub fn in_scope(path: &str, entry: &str) -> bool {
     let p = path.trim_start_matches("./");
     let s = entry.trim().trim_start_matches("./").replace('\\', "/");
@@ -689,7 +609,6 @@ pub fn in_scope(path: &str, entry: &str) -> bool {
     p == s || p.ends_with(&format!("/{s}")) || s.ends_with(&format!("/{p}"))
 }
 
-/// Does the text contain this word, case-insensitive, as a whole word?
 pub fn mentions_word(text: &str, word: &str) -> bool {
     if word.chars().count() < 3 {
         return false;
@@ -697,15 +616,12 @@ pub fn mentions_word(text: &str, word: &str) -> bool {
     Regex::new(&format!(r"(?i)\b{}\b", regex::escape(word))).is_ok_and(|r| r.is_match(text))
 }
 
-/// The file stem of a scope or coverage entry (LoanBook for
-/// src/LoanBook.sol), or None when it is too short to identify anything.
 pub fn file_stem(entry: &str) -> Option<&str> {
     let name = entry.trim().rsplit(['/', '\\']).next()?;
     let stem = name.split('.').next()?;
     (stem.chars().count() >= 3 && !stem.contains('*')).then_some(stem)
 }
 
-/// A ranked prior item.
 #[derive(Debug, Clone)]
 pub struct Ranked {
     pub index: usize,
@@ -713,22 +629,14 @@ pub struct Ranked {
     pub shared_symbols: usize,
     pub specific_symbols: usize,
     pub shared_paths: usize,
-    /// Sum of (relevant items - df + 1) over the shared specific symbols:
-    /// higher means the overlap rests on rarer names.
     pub rarity: u64,
 }
 
-/// Rank dossier items against the finding. Only items with at least
-/// MIN_SHARED_IDENTIFIERS shared specific symbols are returned; the sort is
-/// specific-symbol count descending, then rarity, then symbol count, then
-/// shared paths, then the identifiers themselves. Word overlap is never
-/// scored, and document order is never a tie-break.
 pub fn rank(items: &[Item], finding_text: &str, top_k: usize) -> Vec<Ranked> {
     let mine = Profile::from_text(finding_text);
     rank_with_profile(items, &mine, top_k)
 }
 
-/// The ranking, with the finding's profile already parsed.
 pub fn rank_with_profile(items: &[Item], mine: &Profile, top_k: usize) -> Vec<Ranked> {
     if mine.symbols.len() < MIN_SHARED_IDENTIFIERS {
         return Vec::new();
@@ -811,10 +719,6 @@ pub fn rank_with_profile(items: &[Item], mine: &Profile, top_k: usize) -> Vec<Ra
 
 // ------------------------------------------------------- mechanism lexicon
 
-/// Lexical mechanism hints, keyed to the mechanism_class vocabulary published
-/// with the rejection dataset. This is a HINT shown beside a prior item so the
-/// reader can compare mechanisms; it is never used for ranking or for a
-/// verdict, and an unmatched text stays None.
 pub fn mechanism_of(text: &str) -> Option<&'static str> {
     let low = text.to_lowercase();
     const TABLE: [(&str, &[&str]); 30] = [

@@ -1,10 +1,3 @@
-//! HTML program pages: the committed fixture is converted to text, and the
-//! three gates answer from the converted page.
-//!
-//! The fixture is `tests/fixtures/html-program`: a saved page whose rewards,
-//! assets and exclusions are HTML lists, plus script and style bodies that must
-//! never reach an item. The finding beside it is fictional.
-
 #[allow(dead_code)]
 mod support;
 
@@ -145,8 +138,6 @@ fn a_scope_htm_only_folder_builds() {
     assert!(kinds.contains(&"scope-path"), "{kinds:?}");
 }
 
-/// A headerless table under a real heading becomes bullets, one row each.
-/// A cell that is only a section title ("Rewards") is not itself a tier.
 #[test]
 fn a_table_under_a_heading_is_read_as_bullets() {
     let tmp = TempDir::new("html-table");
@@ -212,8 +203,6 @@ fn a_table_under_a_heading_is_read_as_bullets() {
         .any(|t| t.contains("privileged role")));
 }
 
-/// A cell whose text is itself a Markdown bullet is still one payout tier:
-/// the row bullet wraps the cell text, and the inner "- " is part of that text.
 #[test]
 fn a_table_cell_that_is_itself_a_markdown_bullet_is_still_read() {
     let tmp = TempDir::new("html-table-bullet");
@@ -237,7 +226,6 @@ fn a_table_cell_that_is_itself_a_markdown_bullet_is_still_read() {
     );
 }
 
-/// A page whose text exists only inside `<script>` yields no items and says so.
 #[test]
 fn a_javascript_only_page_yields_nothing_and_says_so() {
     let tmp = TempDir::new("html-js");

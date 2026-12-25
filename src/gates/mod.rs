@@ -1,23 +1,9 @@
-//! G1-G4 as quoted evidence. No gate passes or fails a finding; each reports
-//! what it read and what it did not.
-//!
-//! G1 payout: the claimed severity against the program's tier shape and floor.
-//! G2 exclusion: the finding's preconditions against the program's clause
-//!    classes. A match is a prompt to read the clause, never a reject.
-//! G3 scope: the paths the finding cites against the in-scope file list.
-//! G4 prior art: coverage by named prior audits, plus the ranked matches the
-//!    matcher found.
-//!
-//! Every gate that cannot read its input says so. An unrun gate is not a pass.
-
 use crate::matching::{self, file_stem, find_unnegated, in_scope, mentions_word, Severity};
 use crate::model::{Dossier, ExclusionEvidence, PayoutEvidence, PriorArt};
 use crate::vocab;
 use regex::Regex;
 use std::sync::LazyLock;
 
-/// The preconditions detected in a finding's prose. Presence is shown to the
-/// user beside the clause it may trip; absence is never a warranty.
 #[derive(Debug, Default, Clone)]
 pub struct Preconditions {
     pub any_user: bool,
@@ -93,14 +79,6 @@ static DOS_RE: LazyLock<Regex> = LazyLock::new(|| {
         .expect("dos")
 });
 
-/// Detect the preconditions a finding states or implies. Lexical, and
-/// documented as such in docs/gates.md.
-///
-/// A match only counts when it is not negated in its own clause: "no role",
-/// "no privileged call", "no oracle ... is needed" and "unprivileged" are the
-/// exact statements that must NOT become preconditions. An explicit any-user
-/// statement also clears the role precondition, because the finding has said
-/// who the attacker is.
 pub fn preconditions(text: &str) -> Preconditions {
     let any_user = find_unnegated(&ANY_USER_RE, text).is_some();
     let role = if any_user {
@@ -128,7 +106,6 @@ pub fn preconditions(text: &str) -> Preconditions {
 }
 
 impl Preconditions {
-    /// One line describing the preconditions, printed under IS IT EXCLUDED?.
     pub fn summary(&self) -> String {
         let attacker = match (&self.role, self.any_user) {
             (Some(role), _) => format!("role: {role}"),
@@ -152,7 +129,6 @@ impl Preconditions {
         parts.join("; ")
     }
 
-    /// Why this precondition trips the given clause class, or None.
     fn trigger(&self, class: &str) -> Option<String> {
         match class {
             "privileged_role" => self.role.as_ref().map(|r| {
@@ -213,7 +189,6 @@ impl Preconditions {
     }
 }
 
-/// G2: clause items whose class the finding's preconditions trip.
 pub fn exclusions(dossier: &Dossier, finding_text: &str) -> Vec<ExclusionEvidence> {
     let pre = preconditions(finding_text);
     let mut out = Vec::new();
@@ -240,12 +215,10 @@ pub fn exclusions(dossier: &Dossier, finding_text: &str) -> Vec<ExclusionEvidenc
     out
 }
 
-/// G3: what the finding cites, and whether that is in the scope list.
 #[derive(Debug, Default, Clone)]
 pub struct ScopeEvidence {
     pub inside: Vec<String>,
     pub outside: Vec<String>,
-    /// Scope entries the dossier recorded, for the message when none match.
     pub scope_entries: usize,
 }
 
@@ -319,7 +292,6 @@ pub fn scope(dossier: &Dossier, finding_text: &str) -> ScopeEvidence {
     ev
 }
 
-/// G1: the claimed severity against the tier shape and floor.
 pub fn payout(dossier: &Dossier, claimed: Option<Severity>) -> PayoutEvidence {
     let claimed_label = claimed.map(|c| c.label().to_string());
     let Some(p) = dossier.program.payout.as_ref() else {
@@ -413,7 +385,6 @@ pub fn payout(dossier: &Dossier, claimed: Option<Severity>) -> PayoutEvidence {
     }
 }
 
-/// The first `payout-tier` item whose text names `sev` as a whole word.
 fn claimed_tier_row(dossier: &Dossier, sev: Severity) -> Option<&crate::model::Item> {
     let want = sev.label().to_lowercase();
     dossier
@@ -449,7 +420,6 @@ fn floor_of(p: &crate::model::Payout) -> Option<String> {
     }
 }
 
-/// G4: prior-audit coverage named in program.yaml, as evidence lines.
 pub fn prior_audit_coverage(dossier: &Dossier, finding_text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let paths = matching::extract_paths(finding_text);
@@ -519,7 +489,6 @@ pub fn prior_audit_coverage(dossier: &Dossier, finding_text: &str) -> Vec<String
     out
 }
 
-/// Turn ranked matches into the JSON shape, resolving each item to its source.
 pub fn prior_art(dossier: &Dossier, ranked: &[matching::Ranked]) -> Vec<PriorArt> {
     let mut out = Vec::new();
     for row in ranked {

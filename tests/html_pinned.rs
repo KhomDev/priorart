@@ -1,10 +1,3 @@
-//! Pinned HTML-to-text conversions. These characterise the current output of
-//! `dossier::html::to_text` on small synthetic pages (tables, cells, links,
-//! headings, pre, entities, odd attribute quoting, raw-text elements) so that a
-//! mutation in the converter changes at least one expected string. A change here
-//! changes dossier text, and therefore `check` output: update an expectation
-//! only together with the converter change that explains it.
-
 use priorart::dossier::html::to_text;
 
 const CASES: &[(&str, &str)] = &[

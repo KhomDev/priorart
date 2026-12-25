@@ -1,9 +1,6 @@
-//! priorart init: scaffold the program folder that priorart build reads.
-
 use std::fs;
 use std::path::Path;
 
-/// Files written by init, with their templates.
 pub const TEMPLATES: [(&str, &str); 4] = [
     ("program.yaml", PROGRAM_YAML),
     ("scope.md", SCOPE_MD),
@@ -91,8 +88,6 @@ PDF is scraped and a compressed one is skipped with a warning - convert it with\
 pdftotext -layout and save the .txt here instead. `priorart build\n\
 --no-pdftotext` never runs pdftotext, so a compressed PDF is then skipped.\n";
 
-/// Scaffold a program folder. Refuses to overwrite existing files unless
-/// force is set.
 pub fn run(dir: &Path, force: bool) -> Result<Vec<String>, String> {
     fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
     let mut wrote = Vec::new();

@@ -1,21 +1,3 @@
-//! The HTTP client behind `priorart fetch`.
-//!
-//! Compiled only with `--features fetch` (on by default). `ureq` 2 with its
-//! `tls` feature speaks HTTPS through rustls. There is no cookie store, no
-//! `Authorization` header and no proxy taken from the environment: the
-//! `proxy-from-env` feature is off, and the agent is built with
-//! `try_proxy_from_env(false)`. `http_proxy`, `https_proxy`, `all_proxy` and
-//! their uppercase forms are ignored. A redirect is not followed here; the
-//! policy loop in the parent module does that, so each hop is checked.
-//!
-//! Every host name is resolved here, before connecting. If any address it
-//! resolves to is not a public unicast address (loopback, private, link-local,
-//! carrier-grade NAT, unique-local, multicast, documentation, reserved, or an
-//! IPv4-mapped or NAT64 form of one), the request is refused and nothing is
-//! sent. Checking after DNS closes the gap a name check alone leaves: a public
-//! name that resolves to `127.0.0.1` or `169.254.169.254`. This is the only
-//! source file that names `std::net::`; the no-network CI scan allows it here.
-
 use crate::fetch::url::{MAX_BODY_BYTES, TIMEOUT_SECS};
 use crate::fetch::{HttpResponse, Transport};
 use std::io::{self, Read};
@@ -70,15 +52,11 @@ impl Transport for UreqTransport {
     }
 }
 
-/// Resolve `netloc` (`host:port`) and refuse it unless every address is public.
 fn resolve_public(netloc: &str) -> io::Result<Vec<SocketAddr>> {
     let addrs: Vec<SocketAddr> = netloc.to_socket_addrs()?.collect();
     check_resolved(netloc, addrs).map_err(|e| io::Error::new(io::ErrorKind::PermissionDenied, e))
 }
 
-/// Refuse an empty answer or one that holds any non-public address. All
-/// addresses are checked, not only the first, so a mixed answer cannot be
-/// used to reach a private address on a later connection attempt.
 fn check_resolved(netloc: &str, addrs: Vec<SocketAddr>) -> Result<Vec<SocketAddr>, String> {
     if addrs.is_empty() {
         return Err(format!(
@@ -94,7 +72,6 @@ fn check_resolved(netloc: &str, addrs: Vec<SocketAddr>) -> Result<Vec<SocketAddr
     Ok(addrs)
 }
 
-/// True only for a public unicast address.
 fn is_public_ip(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => is_public_v4(v4),
@@ -136,8 +113,6 @@ fn is_public_v6(ip: Ipv6Addr) -> bool {
         || seg[0] & 0xe000 != 0x2000) // outside 2000::/3 global unicast
 }
 
-/// The IPv4 address inside an IPv4-mapped (`::ffff:a.b.c.d`), IPv4-compatible
-/// (`::a.b.c.d`) or NAT64 (`64:ff9b::a.b.c.d`) address.
 fn embedded_v4(seg: &[u16; 8]) -> Option<Ipv4Addr> {
     let tail = Ipv4Addr::new(
         (seg[6] >> 8) as u8,

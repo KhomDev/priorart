@@ -1,19 +1,3 @@
-//! Reading a corpus of prior items, and preparing one for fast reuse.
-//!
-//! Three corpus forms are accepted:
-//!
-//! - a `.dossier` built by `priorart build` (the prior audit and known-issue
-//!   items it holds);
-//! - a directory of `*.md` / `*.txt` files, one prior item per file, sorted by
-//!   file name; or
-//! - a prepared corpus (`priorart candidates --prepare FILE`), which records
-//!   each item's anchors and mechanism so a repeated run does not resolve and
-//!   classify the whole corpus again.
-//!
-//! The reader refuses symlinks, FIFOs and devices, and enforces a size cap on
-//! every file, matching the rest of the tool. No path outside the one the user
-//! names is read.
-
 use crate::anchors::{Anchor, IndexSet};
 use crate::candidates::{CANDIDATES_CORPUS_SCHEMA, MAX_ITEM_BYTES, MAX_JSON_BYTES};
 use crate::dossier::{self, import, sha256};
@@ -24,31 +8,22 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-/// The corpus form that was read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CorpusKind {
-    /// A `priorart.dossier/v1` file.
     Dossier,
-    /// A directory of `*.md` / `*.txt` files.
     Directory,
-    /// A `priorart.candidates-corpus/v1` file with anchors and mechanisms.
     Prepared,
 }
 
-/// One corpus of prior items.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Corpus {
     pub kind: CorpusKind,
-    /// The path as given, forward slashes.
     pub path: String,
     pub items: Vec<CorpusItem>,
-    /// The `repo@commit` pins recorded by a prepared corpus.
     pub repositories: Vec<String>,
     pub prepared: bool,
 }
 
-/// One prior item. `anchors` and `mechanism` are `Some` in a prepared corpus;
-/// in a dossier or directory they are resolved on first use.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CorpusItem {
     pub id: String,
@@ -64,7 +39,6 @@ pub struct CorpusItem {
     pub mechanism: Option<MechanismSet>,
 }
 
-/// A prepared corpus (`priorart.candidates-corpus/v1`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PreparedCorpus {
     pub schema: String,
@@ -73,8 +47,6 @@ pub struct PreparedCorpus {
     pub items: Vec<CorpusItem>,
 }
 
-/// Read a corpus from a dossier file, a directory of text files, or a prepared
-/// corpus file.
 pub fn load_corpus(path: &Path) -> Result<Corpus, String> {
     let meta = match std::fs::symlink_metadata(path) {
         Ok(meta) => meta,
@@ -107,8 +79,6 @@ pub fn load_corpus(path: &Path) -> Result<Corpus, String> {
     }
 }
 
-/// Dossier item kinds that describe the bounty program (scope, payout rows,
-/// in-scope impacts), not a prior finding. `candidates` never ranks them.
 pub(crate) fn is_program_metadata(kind: &str) -> bool {
     matches!(
         kind,
@@ -290,16 +260,10 @@ fn read_capped(path: &Path, cap: u64, what: &str) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
-/// Resolve and classify every item, producing the cache written by
-/// `priorart candidates --prepare`.
 pub fn prepare_corpus(corpus: &Corpus, index: Option<&IndexSet>) -> PreparedCorpus {
     prepare_corpus_with(corpus, index, false)
 }
 
-/// [`prepare_corpus`], optionally resolving each item that has no PA-B1 anchor
-/// again with the prose pass ([`crate::anchors::resolve_text_with_prose`]).
-/// An item that already resolves gets exactly the anchors `prepare_corpus`
-/// gives it.
 pub fn prepare_corpus_with(
     corpus: &Corpus,
     index: Option<&IndexSet>,
@@ -361,7 +325,6 @@ pub fn prepare_corpus_with(
     }
 }
 
-/// The summary `priorart candidates --prepare --json` prints.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PrepareReport {
     pub schema: String,
@@ -379,7 +342,6 @@ fn display_path(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/")
 }
 
-/// The corpus kind ids, used in JSON and text.
 impl CorpusKind {
     pub const fn as_str(self) -> &'static str {
         match self {

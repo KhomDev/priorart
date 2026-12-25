@@ -1,59 +1,27 @@
-//! Deterministic citation extraction.
-//!
-//! The extractor reads text only: it never consults the repository index, so
-//! the denominator of the resolution measurement ("findings that cite code")
-//! is fixed before any span is resolved. Three shapes count as a code
-//! citation:
-//!
-//! 1. a file path ending `.sol`, optionally followed by `:12`, `:12-34`,
-//!    `#L12` or `#L12-L34`;
-//! 2. a GitHub `blob`/`tree` URL to a `.sol` file, with an optional `#L` line
-//!    fragment;
-//! 3. an identifier token: a backticked identifier (optionally dotted and/or
-//!    call-shaped), or a plain `Contract.member` pair, or a plain
-//!    `function name`.
-//!
-//! Solidity keywords and builtins (`msg.sender`, `true`, `uint256`, ...) are
-//! not citations: they name the language, not the audited code.
-
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
-/// The shape a citation was written in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CitationKind {
-    /// A plain repository-relative or bare file path.
     FilePath,
-    /// A GitHub blob/tree URL.
     Url,
-    /// A backticked or dotted identifier.
     Identifier,
-    /// The word `function` followed by an identifier.
     FunctionName,
 }
 
-/// One citation extracted from a text.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Citation {
-    /// The matched text, so a reader can find it again.
     pub raw: String,
     pub kind: CitationKind,
-    /// Cited file path, if the citation names one.
     pub file: Option<String>,
-    /// 1-based first cited line, if the citation names one.
     pub line_start: Option<u32>,
-    /// 1-based last cited line (equal to `line_start` for a single line).
     pub line_end: Option<u32>,
-    /// Cited member name (`deposit` in `Vault.deposit`).
     pub symbol: Option<String>,
-    /// Cited qualifier (`Vault` in `Vault.deposit`).
     pub qualifier: Option<String>,
-    /// `owner/repo` from a GitHub URL, used to pick among several checkouts.
     pub repo_hint: Option<String>,
 }
 
-/// Extract every code citation in `text`, sorted and deduplicated.
 pub fn citations(text: &str) -> Vec<Citation> {
     let mut found = Vec::new();
     let mut url_spans: Vec<(usize, usize)> = Vec::new();
@@ -197,19 +165,16 @@ pub fn citations(text: &str) -> Vec<Citation> {
     normalise(found)
 }
 
-/// Whether `text` cites code under the definition in this module.
 pub fn cites_code(text: &str) -> bool {
     !citations(text).is_empty()
 }
 
-/// The raw tokens that counted as citations, for diagnostics and tests.
 pub fn citation_tokens(text: &str) -> Vec<String> {
     citations(text).into_iter().map(|c| c.raw).collect()
 }
 
 // ------------------------------------------------------------------ helpers
 
-/// Sort by a semantic key, then drop duplicates keeping the first raw spelling.
 fn normalise(mut found: Vec<Citation>) -> Vec<Citation> {
     let key = |c: &Citation| {
         (
@@ -227,7 +192,6 @@ fn normalise(mut found: Vec<Citation>) -> Vec<Citation> {
     found
 }
 
-/// Pull a 1-based line pair out of two optional capture groups.
 fn line_from(
     caps: &regex::Captures<'_>,
     first: usize,
@@ -245,7 +209,6 @@ fn line_from(
     Some((Some(start), Some(end)))
 }
 
-/// Normalise a cited path: forward slashes, no leading `./` or `/`.
 pub fn normalise_path(path: &str) -> String {
     let mut p = path.replace('\\', "/");
     while let Some(rest) = p.strip_prefix("./") {
@@ -257,14 +220,11 @@ pub fn normalise_path(path: &str) -> String {
     p
 }
 
-/// The parsed pieces of an identifier token.
 struct IdentParts {
     qualifier: Option<String>,
     symbol: String,
 }
 
-/// Parse a backticked token as an identifier. Returns `None` for prose,
-/// language builtins and anything that is not a plain identifier chain.
 fn ident_parts(token: &str) -> Option<IdentParts> {
     let token = token.trim();
     if token.is_empty() || token.contains(char::is_whitespace) {
@@ -305,12 +265,10 @@ fn ident_parts(token: &str) -> Option<IdentParts> {
     })
 }
 
-/// Whether `s` is a plain identifier (for the prose pass).
 pub(crate) fn is_ident_name(s: &str) -> bool {
     is_ident(s)
 }
 
-/// Whether `name` is a Solidity keyword, builtin or type (for the prose pass).
 pub(crate) fn is_builtin_name(name: &str) -> bool {
     is_builtin(name)
 }
@@ -324,7 +282,6 @@ fn is_ident(s: &str) -> bool {
     chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-/// Solidity keywords, builtins and type names. Not audited-code citations.
 fn is_builtin(name: &str) -> bool {
     if is_elementary_type_name(name) {
         return true;
@@ -409,7 +366,6 @@ fn is_builtin(name: &str) -> bool {
     )
 }
 
-/// Identifiers whose left side names the language, not a contract.
 fn is_language_qualifier(name: &str) -> bool {
     matches!(
         name,
@@ -417,8 +373,6 @@ fn is_language_qualifier(name: &str) -> bool {
     )
 }
 
-/// A Solidity elementary type: `uintN`, `intN`, `bytesN`, `bytes`, `address`,
-/// `bool`, `string`, `byte`, `fixed`, `ufixed`.
 fn is_elementary_type_name(name: &str) -> bool {
     let sized = |prefix: &str, max: u32| -> bool {
         name.strip_prefix(prefix).is_some_and(|rest| {
@@ -444,8 +398,6 @@ fn is_elementary_type_name(name: &str) -> bool {
     )
 }
 
-/// A file extension that appears in `Name.ext` prose and is not a member
-/// access (`README.md`, `foundry.toml`, ...).
 fn is_file_extension(name: &str) -> bool {
     matches!(
         name,
