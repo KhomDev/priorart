@@ -20,7 +20,10 @@ fn plugin_version_is_the_crate_version() {
     let plugin = json("plugin/.claude-plugin/plugin.json");
     assert_eq!(plugin["version"], want, "plugin.json version");
     assert_eq!(plugin["name"], "priorart");
-    assert_eq!(plugin["license"], "MIT", "the directory requires a license");
+    assert_eq!(
+        plugin["license"], "LicenseRef-MITNC-1.1",
+        "the directory requires a license"
+    );
     let market = json(".claude-plugin/marketplace.json");
     let entry = market["plugins"]
         .as_array()

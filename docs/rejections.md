@@ -97,7 +97,7 @@ triage outcome
   spam                     1
 ...
 provenance: source sha256 8dc5ea43ee90382919a15a0a76cc8a063685320d75cc9f5d47a5798e08991825, dataset v0.6.1
-licence: data CC BY 4.0, code MIT. See data/rejections/LICENSE-DATA.
+licence: data CC BY 4.0, code MITNC-1.1. See data/rejections/LICENSE-DATA.
 ```
 
 `--json` wraps the unchanged `summary.json` under `dataset` and adds
@@ -113,6 +113,6 @@ and blocklist scans before a push.
 ## Licence
 
 Data and prose: CC BY 4.0, see `data/rejections/LICENSE-DATA` and
-[licensing.md](licensing.md). Code: MIT. Cite the dataset as
+[licensing.md](licensing.md). Code: MITNC-1.1. Cite the dataset as
 `data/rejections/CITATION.cff` says: the rejection taxonomy by KhomDev,
 version 0.6.1, CC BY 4.0.

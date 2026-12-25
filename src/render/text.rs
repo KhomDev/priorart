@@ -530,7 +530,7 @@ pub fn rejections_summary() -> String {
             .and_then(|v| v.as_str())
             .unwrap_or("unknown")
     ));
-    out.push_str("licence: data CC BY 4.0, code MIT. See data/rejections/LICENSE-DATA.\n");
+    out.push_str("licence: data CC BY 4.0, code MITNC-1.1. See data/rejections/LICENSE-DATA.\n");
     sanitize(&out)
 }
 

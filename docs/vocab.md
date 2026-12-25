@@ -109,4 +109,4 @@ The tests that guard them:
   bounty-economics v0.6.1 `data/`; the sha256 values above were recomputed on
   2026-11-13.
 - `gate-crossref.yaml` is edited as described; its structure is unchanged.
-- Licence: MIT (code and vocabularies), see [licensing.md](licensing.md).
+- Licence: MITNC-1.1 (code and vocabularies), see [licensing.md](licensing.md).

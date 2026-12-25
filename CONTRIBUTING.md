@@ -164,6 +164,6 @@ A change is reviewed on evidence, in this order:
 
 ## Licensing
 
-By opening a pull request you agree to license your contribution under the MIT
-licence, matching the repository code. The rejection dataset stays CC BY 4.0.
+By opening a pull request you agree to license your contribution under
+MITNC-1.1 (`LICENSE`), matching the repository code. The rejection dataset stays CC BY 4.0.
 See [docs/licensing.md](docs/licensing.md).
