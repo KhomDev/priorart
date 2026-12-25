@@ -139,5 +139,5 @@ MCP Registry name: `mcp-name: io.github.KhomDev/priorart`
 
 ## Licence
 
-Code MIT. The dataset under `data/rejections/` is CC BY 4.0
+Code MITNC-1.1 (MIT + No Capture, see [LICENSE](LICENSE)). The dataset under `data/rejections/` is CC BY 4.0
 ([docs/licensing.md](docs/licensing.md)).

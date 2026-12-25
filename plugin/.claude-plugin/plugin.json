@@ -7,6 +7,6 @@
   },
   "homepage": "https://github.com/KhomDev/priorart",
   "repository": "https://github.com/KhomDev/priorart",
-  "license": "MIT",
+  "license": "LicenseRef-MITNC-1.1",
   "keywords": ["security", "audit", "bug-bounty", "smart-contract", "triage", "prior-art"]
 }

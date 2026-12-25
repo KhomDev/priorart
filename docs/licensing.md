@@ -4,10 +4,10 @@ Two licences, by artefact:
 
 | Artefact | Licence |
 |---|---|
-| Rust code under `src/`, `tests/`, `scripts/` | MIT (see `LICENSE`) |
+| Rust code under `src/`, `tests/`, `scripts/` | MITNC-1.1 (see `LICENSE`) |
 | The rejection dataset under `data/rejections/` | CC BY 4.0 (see `data/rejections/LICENSE-DATA`) |
-| The vocabularies under `vocab/` | MIT, moved from bounty-economics (MIT) |
-| Docs under `docs/` and the README | MIT |
+| The vocabularies under `vocab/` | MITNC-1.1; moved from bounty-economics, where they were MIT |
+| Docs under `docs/` and the README | MITNC-1.1 |
 | The dossier files **you** build | yours; they contain excerpts of documents you supplied |
 
 ## Attribution

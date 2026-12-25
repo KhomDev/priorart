@@ -13,6 +13,12 @@ appears here only if it came from a command that can be re-run.
 
 ## [Unreleased]
 
+### Changed
+
+- The licence of the code and docs is MITNC-1.1 (MIT + No Capture) instead of MITNC-1.0. The README, `docs/`, the plugin
+  manifests and `rejections summary` still said MIT; they now name it. Copies released earlier keep their licence. The
+  rejection dataset stays CC BY 4.0.
+
 ## [0.2.5] - 2026-12-22
 
 Maintenance release. The `check` matcher is unchanged and still ships

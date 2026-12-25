@@ -46,19 +46,19 @@ allow = [
     "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.9
-# priorart's own licence is MITNC-1.0 (LICENSE, a custom licence with no SPDX
+# priorart's own licence is MITNC-1.1 (LICENSE, a custom licence with no SPDX
 # identifier). cargo-deny cannot match that text to an SPDX licence, so each own
 # crate is clarified against the exact LICENSE file (hash-pinned: a changed file
 # fails the check) and allowed for that crate alone. The third-party allow list
 # above is unchanged.
 exceptions = [
-    { allow = ["LicenseRef-MITNC-1.0"], crate = "priorart" },
+    { allow = ["LicenseRef-MITNC-1.1"], crate = "priorart" },
 ]
 
 [[licenses.clarify]]
 crate = "priorart"
-expression = "LicenseRef-MITNC-1.0"
-license-files = [{ path = "LICENSE", hash = 0xe3291979 }]
+expression = "LicenseRef-MITNC-1.1"
+license-files = [{ path = "LICENSE", hash = 0x0787954f }]
 
 [bans]
 multiple-versions = "deny"
