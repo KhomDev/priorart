@@ -1,12 +1,12 @@
 # CLI reference
 
-Every command, flag and exit code in `priorart 0.2.1`. `priorart --help` and
+Every command, flag and exit code in `priorart 0.2.5`. `priorart --help` and
 `priorart <command> --help` print the same surface; the binary is the source of
 truth for wording.
 
 ```text
 priorart fetch <URL>... [--dir DIR] [--force]
-priorart build <program-dir> [--out FILE] [--program ID] [--json]
+priorart build <program-dir> [--out FILE] [--program ID] [--no-pdftotext] [--json]
 priorart check <finding.md> [--dossier FILE] [--top-k N] [--json]
                             [--fail-on-excluded] [--fail-on-unpayable]
 priorart ledger validate <ledger.yaml...> [--json] [--strict] [--example-mode]
@@ -34,11 +34,11 @@ ships beside it and runs this CLI; its tools are in [mcp.md](mcp.md).
 | Code | Meaning |
 |---|---|
 | 0 | Analysis produced, including "prior items found". A hit is evidence, not a failure. |
-| 1 | Only two opt-in flags: `--fail-on-excluded` (a clause class matched) and `--fail-on-unpayable` (the claimed severity is below the floor). |
+| 1 | `check` with an opt-in flag: `--fail-on-excluded` (a clause class matched) or `--fail-on-unpayable` (the claimed severity is below the floor). `ledger validate`: a ledger has errors, or warnings with `--strict`. |
 | 2 | Usage, IO or parse error: bad flag value, missing file, malformed YAML or JSON, unknown vocabulary, unknown command. |
 
-Nothing else exits 1. The default is evidence without a verdict, which is why a
-CI job must pass one of the two flags to fail on a finding.
+Nothing else exits 1. The default of `check` is evidence without a verdict, which
+is why a CI job must pass one of the two flags to fail on a finding.
 
 ## stdin and JSON
 
@@ -159,7 +159,7 @@ HAS THIS BEEN FOUND?  2 prior items to read (share >=2 symbol identifiers)
 
 IS IT EXCLUDED?       no clause class matches your preconditions (attacker: any user; oracle: none)
 
-CAN IT BE PAID?       tier shape: medium_and_above (pays critical/high/medium, floor medium); High is payable (cited: https://example.invalid/lend/rewards, section Rewards)
+CAN IT BE PAID?       tier shape: medium_and_above (pays critical/high/medium, floor medium); High is at or above the floor (cited: https://example.invalid/lend/rewards, section Rewards)
   "High: 10,000 USD"
   High is at or above the floor (Medium)
 ```

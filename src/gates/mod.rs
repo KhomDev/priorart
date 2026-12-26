@@ -24,31 +24,33 @@ pub struct Preconditions {
 }
 
 static ROLE_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(owner|admin|operator|governance|guardian|governor|privileged|onlyOwner|role|capability)\b")
+    Regex::new(r"(?i)\b(owners?|admins?|administrators?|operators?|governance|guardians?|governors?|privileged|onlyOwner|roles?|capability|capabilities)\b")
         .expect("role")
 });
 static ANY_USER_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b(any user|anyone|unprivileged|without permission|permissionless|no role|any attacker)\b")
         .expect("any user")
 });
-static ORACLE_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)\b(oracle|price feed|chainlink|twap)\b").expect("oracle"));
+static ORACLE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(oracles?|price feeds?|chainlink|twap)\b").expect("oracle")
+});
 static FRONT_RUN_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(front[- ]?run|frontrun|sandwich|mempool)\b").expect("front run")
+    Regex::new(r"(?i)\b(front[- ]?(?:runs?|ran|running|runners?|runnable)|sandwich(?:es|ed|ing)?|mempool)\b").expect("front run")
 });
 static USER_INPUT_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b(user input|self[- ]inflicted|malformed input|victim.s own)\b")
         .expect("user input")
 });
 static OFF_CHAIN_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(off[- ]?chain|relayer|backend|indexer|node software)\b").expect("off chain")
+    Regex::new(r"(?i)\b(off[- ]?chain|relayers?|backend|indexers?|node software)\b")
+        .expect("off chain")
 });
 static THIRD_PARTY_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(third[- ]party|external dependency|external protocol|bridge)\b")
+    Regex::new(r"(?i)\b(third[- ]part(?:y|ies)|external dependenc(?:y|ies)|external protocols?|bridges?)\b")
         .expect("third party")
 });
 static KNOWN_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(known issue|previously reported|already known|acknowledged)\b")
+    Regex::new(r"(?i)\b(known issues?|previously reported|already known|acknowledged)\b")
         .expect("known")
 });
 static TESTING_RE: LazyLock<Regex> = LazyLock::new(|| {
@@ -56,26 +58,30 @@ static TESTING_RE: LazyLock<Regex> = LazyLock::new(|| {
         .expect("testing")
 });
 static NON_STANDARD_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(fee[- ]on[- ]transfer|rebasing|non[- ]standard token)\b").expect("token")
+    Regex::new(r"(?i)\b(fee[- ]on[- ]transfer|rebasing|non[- ]standard tokens?)\b").expect("token")
 });
 static BEST_PRACTICE_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(best practice|convention|code style|gas optimisation|gas optimization)\b")
-        .expect("best practice")
+    Regex::new(
+        r"(?i)\b(best practices?|conventions?|code style|gas optimisation|gas optimization)\b",
+    )
+    .expect("best practice")
 });
 static DESIGN_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(by design|as designed|intended behaviou?r|design choice|trade[- ]off)\b")
-        .expect("design")
+    Regex::new(
+        r"(?i)\b(by design|as designed|intended behaviou?r|design choices?|trade[- ]offs?)\b",
+    )
+    .expect("design")
 });
 static ATOMIC_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(atomic|flash ?loan|multicall|single transaction|same transaction)\b")
+    Regex::new(r"(?i)\b(atomic|atomically|flash[- ]?loans?|multicall|single transaction|same transaction)\b")
         .expect("atomic")
 });
 static LOSS_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(drain|theft|steal|stolen|extract|transfer out|loss of funds|insolvent)\b")
+    Regex::new(r"(?i)\b(drain(?:s|ed|ing)?|thefts?|steal(?:s|ing)?|stolen|extract(?:s|ed|ing)?|transfer out|loss of funds|insolvent)\b")
         .expect("loss")
 });
 static DOS_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(freeze|frozen|locked|denial of service|grief|liveness|halt|brick)\b")
+    Regex::new(r"(?i)\b(freez(?:e|es|ing)|frozen|locked|denial of service|grief(?:s|ed|ing)?|liveness|halt(?:s|ed|ing)?|brick(?:s|ed|ing)?)\b")
         .expect("dos")
 });
 
@@ -183,8 +189,46 @@ impl Preconditions {
             "non_standard_token" => self.non_standard_token.as_ref().map(|t| {
                 format!("the finding depends on non-standard token behaviour ({t})")
             }),
-            // scope_boundary is G3's job; it is reported there.
+            // A scope_boundary clause is compared with the cited paths in `scope`.
             _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct ClauseCoverage {
+    pub indexed: usize,
+    pub not_compared: usize,
+}
+
+const PATH_CLAUSE_CLASS: &str = "scope_boundary";
+
+fn is_compared(class: &str) -> bool {
+    vocab::clause_class(class).is_some() && class != PATH_CLAUSE_CLASS
+}
+
+pub fn clause_coverage(dossier: &Dossier) -> ClauseCoverage {
+    let mut coverage = ClauseCoverage::default();
+    for item in dossier.items.iter().filter(|i| i.kind == "scope-clause") {
+        coverage.indexed += 1;
+        if !item.clause_class.as_deref().is_some_and(is_compared) {
+            coverage.not_compared += 1;
+        }
+    }
+    coverage
+}
+
+impl ClauseCoverage {
+    pub fn line(&self) -> Option<String> {
+        if self.indexed == 0 {
+            Some("no exclusion clause was indexed from the program page, so exclusion was not checked".into())
+        } else if self.not_compared > 0 {
+            Some(format!(
+                "{} of {} indexed exclusion clause(s) have no class that is compared with your preconditions; read them on the program page",
+                self.not_compared, self.indexed
+            ))
+        } else {
+            None
         }
     }
 }
@@ -220,11 +264,12 @@ pub struct ScopeEvidence {
     pub inside: Vec<String>,
     pub outside: Vec<String>,
     pub scope_entries: usize,
+    pub excluded: Vec<String>,
 }
 
 impl ScopeEvidence {
     pub fn lines(&self) -> Vec<String> {
-        let mut out = Vec::new();
+        let mut out = self.excluded.clone();
         if self.scope_entries == 0 {
             out.push(
                 "no in-scope file list was indexed from the program page; scope was not traced"
@@ -233,6 +278,9 @@ impl ScopeEvidence {
             return out;
         }
         if self.inside.is_empty() && self.outside.is_empty() {
+            if !out.is_empty() {
+                return out;
+            }
             out.push(
                 "the finding names no scoped file or contract, so the root cause was not traced"
                     .to_string(),
@@ -255,6 +303,30 @@ impl ScopeEvidence {
     }
 }
 
+fn named_targets(entry: &str) -> Vec<String> {
+    entry
+        .split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | '(' | ')' | '[' | ']'))
+        .map(|token| {
+            token
+                .trim_matches(|c: char| matches!(c, '\u{60}' | '"' | '\'' | ':' | '|'))
+                .trim_end_matches('.')
+                .replace('\\', "/")
+        })
+        .filter(|token| !token.contains("://"))
+        .filter(|token| {
+            token.contains('/') && token.len() > 1 || !matching::extract_paths(token).is_empty()
+        })
+        .collect()
+}
+
+fn names_path(entry: &str, path: &str) -> bool {
+    in_scope(path, entry)
+        || named_targets(entry).iter().any(|target| {
+            in_scope(path, target)
+                || (target.contains('/') && in_scope(path, &format!("{target}/")))
+        })
+}
+
 pub fn scope(dossier: &Dossier, finding_text: &str) -> ScopeEvidence {
     let scope_entries: Vec<&str> = dossier
         .items
@@ -269,7 +341,24 @@ pub fn scope(dossier: &Dossier, finding_text: &str) -> ScopeEvidence {
     };
     for p in &paths {
         let bare = p.split(':').next().unwrap_or(p);
-        if scope_entries.iter().any(|s| in_scope(bare, s)) {
+        let excluding = dossier
+            .items
+            .iter()
+            .filter(|i| i.kind == "scope-clause")
+            .find(|i| names_path(&i.text, bare));
+        if let Some(clause) = excluding {
+            ev.excluded.push(format!(
+                "an exclusion names the cited {p}: \"{}\" ({} p.{}) - read the clause",
+                matching::collapse(&clause.text),
+                clause.title.as_deref().unwrap_or(&clause.source_id),
+                clause.page
+            ));
+            // A bare file name can also be the in-scope file of the same name.
+            if bare.contains('/') {
+                continue;
+            }
+        }
+        if scope_entries.iter().any(|s| names_path(s, bare)) {
             ev.inside.push(p.clone());
         } else {
             ev.outside.push(p.clone());
@@ -334,6 +423,14 @@ pub fn payout(dossier: &Dossier, claimed: Option<Severity>) -> PayoutEvidence {
                 "tier_shape is 'unknown': the reward table has not been transcribed, which is not the same as permissive"
                     .to_string(),
             ),
+            ..base
+        };
+    }
+    if let Some(status @ ("unstated" | "conflicting")) = p.floor_status.as_deref() {
+        return PayoutEvidence {
+            detail: Some(format!(
+                "floor_status is {status:?}: the program states no single floor, so the gate reports no result. Read the reward terms."
+            )),
             ..base
         };
     }
@@ -674,6 +771,21 @@ mod tests {
     }
 
     #[test]
+    fn only_a_documented_floor_gives_a_payout_result() {
+        for (status, payable) in [
+            (Some("documented"), Some(true)),
+            (None, Some(true)),
+            (Some("unstated"), None),
+            (Some("conflicting"), None),
+        ] {
+            let mut p = terms("high_and_above", Some("high"));
+            p.floor_status = status.map(str::to_string);
+            let ev = payout(&dossier_with(vec![], Some(p)), Some(Severity::High));
+            assert_eq!(ev.payable, payable, "{status:?}");
+        }
+    }
+
+    #[test]
     fn scope_splits_inside_from_outside() {
         let mut d = dossier_with(vec![], None);
         d.items.push(Item {
@@ -745,6 +857,59 @@ mod tests {
             assert_eq!(Preconditions::default().trigger(class), None, "{class}");
         }
         assert_eq!(only("role").trigger("scope_boundary"), None);
+    }
+
+    #[test]
+    fn inflected_words_state_the_same_precondition() {
+        for text in [
+            "The attack is front-running the reveal.",
+            "It can be frontrunning.",
+            "A searcher front-runs the call.",
+            "The victim's swap is sandwiched.",
+        ] {
+            assert!(preconditions(text).front_run.is_some(), "{text}");
+        }
+        assert!(preconditions("Only the owners can call it.").role.is_some());
+        assert!(preconditions("Two operators collude.").role.is_some());
+        assert!(preconditions("The oracles are stale.").oracle.is_some());
+        assert!(preconditions("Both bridges must fail.")
+            .third_party
+            .is_some());
+        assert!(preconditions("The call uses a flash-loan.").atomic);
+        assert!(preconditions("The call drains the vault.").fund_loss);
+        assert!(preconditions("The call bricks the vault.").dos);
+        assert!(preconditions("It does not need front-running.")
+            .front_run
+            .is_none());
+        assert!(preconditions("The ownership record is stale.")
+            .role
+            .is_none());
+    }
+
+    #[test]
+    fn every_class_counted_as_compared_has_a_trigger() {
+        let everything = Preconditions {
+            role: Some("x".into()),
+            front_run: Some("x".into()),
+            best_practice: Some("x".into()),
+            design: Some("x".into()),
+            off_chain: Some("x".into()),
+            third_party: Some("x".into()),
+            user_input: Some("x".into()),
+            known_issue: Some("x".into()),
+            testing: Some("x".into()),
+            non_standard_token: Some("x".into()),
+            dos: true,
+            ..Default::default()
+        };
+        for class in vocab::clause_class_ids() {
+            assert_eq!(
+                is_compared(class),
+                everything.trigger(class).is_some(),
+                "{class}"
+            );
+        }
+        assert!(!is_compared("not_a_class"));
     }
 
     #[test]

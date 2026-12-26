@@ -49,12 +49,15 @@ pub fn build(
     for line in coverage {
         notes.push(format!("G4 prior audits: {line}"));
     }
+    if let Some(line) = gates::clause_coverage(dossier).line() {
+        notes.push(format!("G2 exclusion: {line}"));
+    }
     for line in scope_evidence.lines() {
         notes.push(format!("G3 scope: {line}"));
     }
     if profile.symbols.is_empty() {
         notes.push(
-            "the finding names no strong code identifiers (file paths, snake_case, camelCase, or backticked spans), so no prior item can be ranked; priorart only scores identifiers"
+            "the finding names no strong code symbol (snake_case, PascalCase, calls such as withdraw(, or backticked spans), so no prior item can be ranked; paths alone never rank one"
                 .to_string(),
         );
     } else if profile.symbols.len() < matching::MIN_SHARED_IDENTIFIERS {
@@ -134,7 +137,7 @@ pub fn read_finding(path: &Path) -> Result<(String, String), String> {
         )
     })?;
     check_finding_size(path, bytes.len() as u64)?;
-    let text = import::strip_bom(&String::from_utf8_lossy(&bytes)).replace("\r\n", "\n");
+    let text = import::decode_text(&bytes).replace("\r\n", "\n");
     Ok((text, crate::dossier::sha256::hex(&bytes)))
 }
 

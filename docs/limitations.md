@@ -53,6 +53,19 @@ within a clause. It will miss a precondition stated obliquely, and it can flag o
 stated in an unusual way. Every match prints the clause verbatim and the
 precondition that tripped it, so the reader can disagree in one line.
 
+## Exclusions are read from lists
+
+An exclusion is indexed from the bullets, numbered items or, when a section has
+no list, the paragraphs and table rows under an out-of-scope heading and its
+sub-headings. A sentence beside a list, or a page with no headings, is not read
+as an exclusion. Read the program page itself before you submit.
+
+## A reward line can be assembled
+
+Quotes are the words of the saved file with whitespace collapsed. A reward row or
+an HTML table row is the exception: its severity label and its cells are joined
+into one line.
+
 ## The mechanism hint is a hint
 
 `mechanism_class` comes from a keyword table. It is not used for ranking, it is
@@ -73,7 +86,10 @@ yields no items, and the build says so. The rules are in
 
 An uncompressed PDF is scraped for text literals; otherwise `pdftotext` is
 required. Without it a compressed PDF is skipped with a warning and the build
-still succeeds. A scanned, image-only PDF has no text at all: OCR is not
+still succeeds. A PDF read by the built-in scrape is cited as `p.1` throughout, because the scrape
+sees no page breaks; the build names each such file. A PDF or plain-text report
+has no markdown headings, so the whole report is one item with one quote.
+A scanned, image-only PDF has no text at all: OCR is not
 attempted, and the file must be converted outside priorart. The exact warning is
 in [dossier.md](dossier.md). A `pdftotext` that runs past 60 seconds or writes
 more than 16 MiB is killed and its source skipped; the limits and the reason for

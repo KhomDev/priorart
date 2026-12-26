@@ -132,7 +132,7 @@ IS IT EXCLUDED?       1 clause class match your preconditions (attacker: role: o
      clause class: privileged_role   your precondition: the finding needs a privileged role (operator), and the clause excludes those
   -> a match is a prompt to read the clause, not a reject.
 
-CAN IT BE PAID?       tier shape: medium_and_above (pays critical/high/medium, floor medium); High is payable (cited: https://example.invalid/html/rewards, section Rewards)
+CAN IT BE PAID?       tier shape: medium_and_above (pays critical/high/medium, floor medium); High is at or above the floor (cited: https://example.invalid/html/rewards, section Rewards)
   "High: 10,000 USD"
   High is at or above the floor (Medium)
 
@@ -228,7 +228,8 @@ never has to tell "absent" from "null".
   forward slashes; `title` is the file name.
 - `sources[].sha256` is the SHA-256 of the file's **bytes** (implemented in-tree,
   checked against the NIST vectors). `pages` is 1 + the number of form feeds,
-  which is what `pdftotext -layout` writes between pages.
+  which `pdftotext -layout` writes after every page, so its reports show one page
+  too many.
 - `items[].kind` is one of `audit-finding`, `audit-section`, `known-issue`,
   `scope-clause`, `scope-path`, `payout-tier`, `impact`, `page-section`.
   `impact` is a severity-tagged in-scope impact that is not a payout tier.
@@ -251,7 +252,7 @@ builds over the same folder are byte-identical, and
 
 ## PDFs
 
-An uncompressed PDF is scraped for text literals. If that finds fewer than 40
+An uncompressed PDF is scraped for text literals. If that finds 40 or fewer
 alphanumeric characters, `pdftotext -layout` is used when it is installed.
 Without it the source is **skipped with a warning and the build still exits 0**:
 
@@ -260,6 +261,11 @@ note: <path>: no extractable text (the uncompressed scrape found nothing and
 pdftotext is not installed). Convert it with pdftotext -layout and pass the .txt.
 - source skipped
 ```
+
+The built-in scrape sees neither page breaks nor compressed text, so every quote
+from a scraped PDF says `p.1` and part of the report may be missing. The build
+prints a note naming each such file. Save the output of `pdftotext -layout` as a
+`.txt` when you need page numbers.
 
 A scanned (image-only) PDF has no text at all and needs the same conversion; OCR
 is not attempted. On Windows without `pdftotext`, that warning is the expected

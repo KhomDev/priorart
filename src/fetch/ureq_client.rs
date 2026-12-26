@@ -333,4 +333,23 @@ mod tests {
         let err = resolve_public("127.0.0.1:443").unwrap_err();
         assert_eq!(err.kind(), io::ErrorKind::PermissionDenied);
     }
+
+    #[test]
+    fn the_transport_refuses_a_name_that_resolves_to_a_private_address() {
+        let err = UreqTransport::new()
+            .get("https://localhost:9/")
+            .err()
+            .unwrap();
+        assert!(err.contains("not a public address"), "{err}");
+    }
+
+    #[test]
+    fn the_transport_refuses_plain_http() {
+        let err = UreqTransport::new()
+            .get("http://localhost:9/")
+            .err()
+            .unwrap();
+        assert!(!err.contains("not a public address"), "{err}");
+        assert!(err.to_lowercase().contains("https"), "{err}");
+    }
 }

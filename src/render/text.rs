@@ -108,7 +108,9 @@ pub fn check(report: &CheckReport, dossier: &Dossier, finding_text: &str) -> Str
                 "share"
             }
         )
-    } else if report.finding.identifiers.len() < matching::MIN_SHARED_IDENTIFIERS {
+    } else if matching::Profile::from_text(finding_text).symbols.len()
+        < matching::MIN_SHARED_IDENTIFIERS
+    {
         "nothing ranked (the finding names fewer than 2 symbol identifiers)".to_string()
     } else {
         "nothing ranked (no prior item shares >=2 symbol identifiers)".to_string()
@@ -160,7 +162,9 @@ pub fn check(report: &CheckReport, dossier: &Dossier, finding_text: &str) -> Str
 
     // -------------------------------------------------------- IS IT EXCLUDED?
     let pre = crate::gates::preconditions(finding_text).summary();
-    let excluded_head = if report.exclusions.is_empty() {
+    let excluded_head = if crate::gates::clause_coverage(dossier).indexed == 0 {
+        format!("not checked: no exclusion clause was indexed ({pre})")
+    } else if report.exclusions.is_empty() {
         format!("no clause class matches your preconditions ({pre})")
     } else {
         format!(
@@ -204,7 +208,7 @@ pub fn check(report: &CheckReport, dossier: &Dossier, finding_text: &str) -> Str
                 .map(|s| s.pays.join("/"))
                 .unwrap_or_default();
             format!(
-                "tier shape: {shape} (pays {pays}{}); {} is payable",
+                "tier shape: {shape} (pays {pays}{}); {} is at or above the floor",
                 paid.floor
                     .as_deref()
                     .map(|f| format!(", floor {f}"))
@@ -472,7 +476,7 @@ pub fn rules() -> String {
         ));
     }
     out.push_str(&format!(
-        "\nHow a prior item is ranked: >= {} shared symbol identifiers (function, error, contract,\n  qualified names, snake_case, camelCase, backticked spans) move it into the list. Paths are\n  evidence and tie-break only; symbols named by more than 20% of the items that share a\n  symbol with the finding are generic and never qualify. Word overlap is not scored\n  (measured Jaccard about 0.024). Top-k is specificity, then rarity, then identifier order\n  - never document order.\n",
+        "\nHow a prior item is ranked: >= {} shared symbol identifiers (function, error, contract,\n  qualified names, snake_case, PascalCase, calls, backticked spans) move it into the list. Paths are\n  evidence and tie-break only; symbols named by more than 20% of the items that share a\n  symbol with the finding are generic and never qualify. Word overlap is not scored\n  (measured Jaccard about 0.024). Top-k is specificity, then rarity, then identifier order\n  - never document order.\n",
         matching::MIN_SHARED_IDENTIFIERS
     ));
     out.push_str(&format!(
@@ -481,7 +485,7 @@ pub fn rules() -> String {
         vocab::clause_classes().len()
     ));
     out.push_str(
-        "\nWhat priorart does NOT do: it does not crawl, cache or refresh a page (`priorart fetch`\n  is the only command that opens a socket, and only for the HTTPS URLs you pass),\n  it does not decide duplicates, and it does not check whether the PoC proves the\n  claim - that is realism-gate.\n\nExit codes: 0 analysis produced; 2 usage, IO or parse error; 1 only with\n  --fail-on-excluded or --fail-on-unpayable.\n",
+        "\nWhat priorart does NOT do: it does not crawl, cache or refresh a page (`priorart fetch`\n  is the only command that opens a socket, and only for the HTTPS URLs you pass),\n  it does not decide duplicates, and it does not check whether the PoC proves the\n  claim - that is realism-gate.\n\nExit codes: 0 analysis produced; 2 usage, IO or parse error; 1 only with\n  --fail-on-excluded or --fail-on-unpayable, or from ledger validate on a bad ledger.\n",
     );
     sanitize(&out)
 }

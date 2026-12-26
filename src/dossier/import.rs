@@ -21,6 +21,7 @@ pub const MAX_WALK_ENTRIES: usize = 10_000;
 pub const PDFTOTEXT_TIMEOUT: Duration = Duration::from_secs(60);
 pub const PDFTOTEXT_MAX_OUTPUT: usize = 16 * 1024 * 1024;
 const PDFTOTEXT_MAX_STDERR: usize = 4096;
+const PROGRAM_SECTION_LEVEL: usize = 3;
 
 #[derive(Debug, Clone, Copy)]
 pub struct ImportOptions {
@@ -113,11 +114,7 @@ pub fn read_program_dir_with(
     // The dossier's item order and ids follow it, so two builds on the same
     // folder are byte-identical.
     let mut found: Vec<(PathBuf, &str)> = Vec::new();
-    if let Some(path) = find_one(
-        dir,
-        &["scope.md", "scope.html", "scope.htm", "scope.txt"],
-        &mut notes,
-    )? {
+    if let Some(path) = find_one(dir, &PROGRAM_PAGE_NAMES, &mut notes)? {
         found.push((path, "program-page"));
     }
     // Pages saved by `priorart fetch` (or by hand) live in pages/ and are read
@@ -126,16 +123,7 @@ pub fn read_program_dir_with(
     for path in collect_saved_pages(dir, &mut notes)? {
         found.push((path, "program-page"));
     }
-    if let Some(path) = find_one(
-        dir,
-        &[
-            "known-issues.md",
-            "known-issues.yaml",
-            "known-issues.yml",
-            "known-issues.txt",
-        ],
-        &mut notes,
-    )? {
+    if let Some(path) = find_one(dir, &KNOWN_ISSUES_NAMES, &mut notes)? {
         found.push((path, "known-issues"));
     }
     let audits_dir = dir.join("audits");
@@ -157,6 +145,11 @@ pub fn read_program_dir_with(
                     "{rel} is {kind}; priorart reads regular files only and skipped it"
                 ));
             }
+            walk.unread.sort();
+            for path in &walk.unread {
+                let rel = path.strip_prefix(dir).unwrap_or(path).to_string_lossy();
+                notes.push(unread_note(&rel.replace('\\', "/")));
+            }
             let mut files = walk.docs;
             // A README in audits/ is scaffolding, not a prior audit.
             files.retain(|p| {
@@ -170,8 +163,10 @@ pub fn read_program_dir_with(
             "audits is {}; priorart reads a regular directory and skipped it",
             file_kind(&meta.file_type())
         )),
-        Err(_) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(format!("cannot read {}: {e}", audits_dir.display())),
     }
+    note_misnamed_inputs(dir, &mut notes)?;
 
     if found.is_empty() {
         let skipped = if notes.is_empty() {
@@ -204,6 +199,12 @@ pub fn read_program_dir_with(
                 input.rel_path
             ));
         }
+        if input.scraped_pdf {
+            notes.push(format!(
+                "{} was read by the built-in PDF scrape, which sees no page breaks and no compressed text: its quotes all say p.1 and part of it may be missing. For real pages, run pdftotext -layout and save the .txt instead.",
+                input.rel_path
+            ));
+        }
         sources.push(Source {
             id: source_id.clone(),
             kind: input.kind.clone(),
@@ -217,6 +218,12 @@ pub fn read_program_dir_with(
             "known-issues" => extract_known_issues(&text, &source_id, &input.title, input.is_yaml),
             _ => extract_audit(&text, &source_id, &input.title),
         };
+        if extracted.is_empty() && !input.empty_html {
+            notes.push(format!(
+                "{} gave no item: nothing in it can be ranked or quoted",
+                input.rel_path
+            ));
+        }
         // A reward-table quote is taken from the page itself when the payout
         // block names no quote, so the citation is always the page.
         if let Some(payout) = program_payout.as_mut() {
@@ -409,7 +416,8 @@ fn find_one(
                 display_name(&path),
                 file_kind(&meta.file_type())
             )),
-            Err(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(format!("cannot read {}: {e}", path.display())),
         }
     }
     match found.len() {
@@ -417,7 +425,7 @@ fn find_one(
         1 => Ok(Some(found[0].clone())),
         _ => {
             notes.push(format!(
-                "several program-page files match ({}); using {}",
+                "several files match ({}); using {}",
                 found
                     .iter()
                     .map(|p| display_name(p))
@@ -430,11 +438,60 @@ fn find_one(
     }
 }
 
+const DOCUMENT_EXTENSIONS: [&str; 18] = [
+    "md", "markdown", "txt", "pdf", "html", "htm", "xhtml", "mht", "mhtml", "yaml", "yml", "doc",
+    "docx", "odt", "rtf", "rst", "adoc", "epub",
+];
+const PROGRAM_PAGE_NAMES: [&str; 4] = ["scope.md", "scope.html", "scope.htm", "scope.txt"];
+const KNOWN_ISSUES_NAMES: [&str; 4] = [
+    "known-issues.md",
+    "known-issues.yaml",
+    "known-issues.yml",
+    "known-issues.txt",
+];
+
+fn has_document_extension(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| DOCUMENT_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
+}
+
+fn unread_note(rel: &str) -> String {
+    format!(
+        "{rel} was not read: priorart does not read this file type here. Save it as .md or .txt"
+    )
+}
+
+fn note_misnamed_inputs(dir: &Path, notes: &mut Vec<String>) -> Result<(), String> {
+    let mut unread = Vec::new();
+    for entry in fs::read_dir(dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))? {
+        let entry = entry.map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
+        let path = entry.path();
+        let name = display_name(&path);
+        let stem = path
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        let read = PROGRAM_PAGE_NAMES
+            .iter()
+            .chain(&KNOWN_ISSUES_NAMES)
+            .any(|known| known.eq_ignore_ascii_case(&name) && dir.join(known).is_file());
+        let meant_as_input = ["scope", "known-issues", "known_issues"].contains(&stem.as_str());
+        if meant_as_input && !read && path.is_file() && has_document_extension(&path) {
+            unread.push(unread_note(&name));
+        }
+    }
+    unread.sort();
+    notes.append(&mut unread);
+    Ok(())
+}
+
 fn collect_saved_pages(dir: &Path, notes: &mut Vec<String>) -> Result<Vec<PathBuf>, String> {
     let pages = dir.join("pages");
     let meta = match fs::symlink_metadata(&pages) {
         Ok(meta) => meta,
-        Err(_) => return Ok(Vec::new()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("cannot read {}: {e}", pages.display())),
     };
     if !meta.file_type().is_dir() {
         notes.push(format!(
@@ -444,16 +501,17 @@ fn collect_saved_pages(dir: &Path, notes: &mut Vec<String>) -> Result<Vec<PathBu
         return Ok(Vec::new());
     }
     let mut found = Vec::new();
+    let mut unread = Vec::new();
     let rd = fs::read_dir(&pages).map_err(|e| format!("cannot read {}: {e}", pages.display()))?;
-    for entry in rd.flatten() {
+    for entry in rd {
+        let entry = entry.map_err(|e| format!("cannot read {}: {e}", pages.display()))?;
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().to_string();
         if name.starts_with('.') {
             continue;
         }
-        let Ok(meta) = fs::symlink_metadata(&path) else {
-            continue;
-        };
+        let meta = fs::symlink_metadata(&path)
+            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
         if meta.file_type().is_symlink() {
             notes.push(format!(
                 "{} is a symlink; priorart reads regular files only and skipped it",
@@ -473,8 +531,12 @@ fn collect_saved_pages(dir: &Path, notes: &mut Vec<String>) -> Result<Vec<PathBu
             Some("html" | "htm" | "md" | "markdown" | "txt")
         ) {
             found.push(path);
+        } else if has_document_extension(&path) {
+            unread.push(unread_note(&format!("pages/{name}")));
         }
     }
+    unread.sort();
+    notes.append(&mut unread);
     found.sort();
     Ok(found)
 }
@@ -489,6 +551,7 @@ fn display_name(path: &Path) -> String {
 struct Walk {
     docs: Vec<PathBuf>,
     skipped: Vec<(PathBuf, &'static str)>,
+    unread: Vec<PathBuf>,
     entries: usize,
 }
 
@@ -523,7 +586,8 @@ fn collect_at_depth(
         ));
     }
     let rd = fs::read_dir(dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
-    for entry in rd.flatten() {
+    for entry in rd {
+        let entry = entry.map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
         walk.entries += 1;
         if walk.entries > limits.entries {
             return Err(format!(
@@ -533,9 +597,8 @@ fn collect_at_depth(
         }
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().to_string();
-        let Ok(meta) = fs::symlink_metadata(&path) else {
-            continue;
-        };
+        let meta = fs::symlink_metadata(&path)
+            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
         let ft = meta.file_type();
         if ft.is_symlink() {
             // Every symlink under audits/ is named, file or directory, hidden
@@ -557,6 +620,8 @@ fn collect_at_depth(
             } else {
                 walk.skipped.push((path, file_kind(&ft)));
             }
+        } else if ft.is_file() && has_document_extension(&path) {
+            walk.unread.push(path);
         }
     }
     Ok(())
@@ -644,6 +709,7 @@ fn check_file_size(path: &Path, len: u64, max: u64) -> Result<(), String> {
 pub(crate) fn mib(bytes: u64) -> String {
     format!("{:.1} MiB", bytes as f64 / (1024.0 * 1024.0))
 }
+
 fn is_doc(path: &Path) -> bool {
     matches!(
         path.extension()
@@ -664,6 +730,7 @@ struct Input {
     text: Option<String>,
     warning: Option<String>,
     empty_html: bool,
+    scraped_pdf: bool,
 }
 
 impl Input {
@@ -692,17 +759,18 @@ impl Input {
         let mut pages = 1;
         let mut warning = None;
         let mut empty_html = false;
+        let mut scraped_pdf = false;
         if is_pdf(path) {
-            match pdf_to_text_with(path, options.use_pdftotext) {
-                Ok(t) => {
+            match read_pdf(path, options.use_pdftotext) {
+                Ok((t, reader)) => {
+                    scraped_pdf = reader == PdfReader::BuiltInScrape;
                     pages = 1 + t.matches('\u{0c}').count();
                     text = Some(t);
                 }
                 Err(e) => warning = Some(e),
             }
         } else {
-            let raw = String::from_utf8_lossy(&bytes).to_string();
-            let raw = strip_bom(&raw);
+            let raw = decode_text(&bytes);
             let t = if html::is_html_path(path) {
                 // A saved page is converted conservatively: headings, bullets,
                 // tables and hrefs survive; markup and scripts do not. The
@@ -727,6 +795,7 @@ impl Input {
             text,
             warning,
             empty_html,
+            scraped_pdf,
         })
     }
 
@@ -751,7 +820,15 @@ fn is_pdf(path: &Path) -> bool {
 
 fn read_regular_text(path: &Path) -> Result<String, String> {
     let bytes = read_regular_file(path)?;
-    Ok(strip_bom(&String::from_utf8_lossy(&bytes)).replace("\r\n", "\n"))
+    Ok(decode_text(&bytes).replace("\r\n", "\n"))
+}
+
+pub fn decode_text(bytes: &[u8]) -> String {
+    let has_utf16_mark = bytes.starts_with(&[0xFE, 0xFF]) || bytes.starts_with(&[0xFF, 0xFE]);
+    if has_utf16_mark {
+        return decode_pdf_string(bytes);
+    }
+    strip_bom(&String::from_utf8_lossy(bytes))
 }
 
 pub fn strip_bom(s: &str) -> String {
@@ -763,13 +840,23 @@ pub fn pdf_to_text(path: &Path) -> Result<String, String> {
 }
 
 pub fn pdf_to_text_with(path: &Path, use_pdftotext: bool) -> Result<String, String> {
+    read_pdf(path, use_pdftotext).map(|(text, _)| text)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PdfReader {
+    BuiltInScrape,
+    Pdftotext,
+}
+
+fn read_pdf(path: &Path, use_pdftotext: bool) -> Result<(String, PdfReader), String> {
     // A PDF is read as a regular file like every other input: a symlink, FIFO
     // or device is refused by name before anything is opened.
     let bytes = read_regular_file(path)?;
     let scraped = scrape_pdf_literals(&bytes);
     let letters = scraped.chars().filter(|c| c.is_alphanumeric()).count();
     if letters > 40 {
-        return Ok(scraped);
+        return Ok((scraped, PdfReader::BuiltInScrape));
     }
     if !use_pdftotext {
         return Err(format!(
@@ -784,6 +871,7 @@ pub fn pdf_to_text_with(path: &Path, use_pdftotext: bool) -> Result<String, Stri
         ));
     };
     run_pdftotext(&program, path, PDFTOTEXT_TIMEOUT, PDFTOTEXT_MAX_OUTPUT)
+        .map(|text| (text, PdfReader::Pdftotext))
         .map_err(|e| format!("{}: {e}", path.display()))
 }
 
@@ -1016,7 +1104,8 @@ pub fn scrape_pdf_literals(bytes: &[u8]) -> String {
                 let decoded = decode_pdf_string(&buf);
                 let trimmed = decoded.trim();
                 if !trimmed.is_empty() {
-                    out.push_str(trimmed);
+                    // A literal's own form feed is not a page break of the PDF.
+                    out.push_str(&trimmed.replace('\u{0c}', " "));
                     out.push('\n');
                 }
             }
@@ -1064,29 +1153,74 @@ fn utf16_to_string(bytes: &[u8], decode: fn([u8; 2]) -> u16) -> String {
 
 // ------------------------------------------------------------ extraction
 
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct Line {
     text: String,
     page: usize,
+    attached: bool,
 }
 
 fn lines_with_pages(text: &str) -> Vec<Line> {
     let mut page = 1usize;
     let mut out = Vec::new();
     for raw in text.split('\n') {
-        let mut line = raw.to_string();
-        while let Some(at) = line.find('\u{0c}') {
-            line.replace_range(at..at + 1, "");
-            page += 1;
+        let mut pushed = false;
+        for (n, piece) in raw.split('\u{0c}').enumerate() {
+            if n > 0 {
+                page += 1;
+            }
+            if !piece.is_empty() {
+                out.push(Line {
+                    text: piece.to_string(),
+                    page,
+                    attached: false,
+                });
+                pushed = true;
+            }
         }
-        out.push(Line { text: line, page });
+        if !pushed {
+            out.push(Line {
+                text: String::new(),
+                page,
+                attached: false,
+            });
+        }
     }
     out
+}
+
+fn join_lines(lines: &[Line], separator: &str) -> String {
+    lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(separator)
+}
+
+fn page_of_quote(lines: &[Line], quote: &str) -> Option<usize> {
+    let mut flat = String::new();
+    let mut page_from_offset: Vec<(usize, usize)> = Vec::new();
+    for line in lines {
+        for word in line.text.split_whitespace() {
+            if !flat.is_empty() {
+                flat.push(' ');
+            }
+            page_from_offset.push((flat.len(), line.page));
+            flat.push_str(word);
+        }
+    }
+    let at = flat.find(quote.trim_matches('\u{2026}').trim())?;
+    page_from_offset
+        .iter()
+        .rev()
+        .find(|(start, _)| *start <= at)
+        .map(|(_, page)| *page)
 }
 
 struct Section {
     heading: Option<String>,
     page: usize,
-    lines: Vec<String>,
+    lines: Vec<Line>,
 }
 
 fn sections(lines: &[Line], max_level: usize) -> Vec<Section> {
@@ -1112,11 +1246,156 @@ fn sections(lines: &[Line], max_level: usize) -> Vec<Section> {
                 continue;
             }
         }
-        current.lines.push(line.text.clone());
+        current.lines.push(line.clone());
     }
     if current.heading.is_some() || !current.lines.is_empty() {
         out.push(current);
     }
+    out
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum HeadingRole {
+    Exclusion,
+    InScope,
+    KnownIssues,
+    Rewards,
+}
+
+fn heading_role(heading: &str) -> Option<HeadingRole> {
+    let low = heading.to_lowercase();
+    if is_exclusion_heading(heading) {
+        Some(HeadingRole::Exclusion)
+    } else if low.contains("in scope") || low.contains("in-scope") {
+        Some(HeadingRole::InScope)
+    } else if is_known_heading(heading) {
+        Some(HeadingRole::KnownIssues)
+    } else if ["reward", "payout", "bounty"]
+        .iter()
+        .any(|word| low.contains(word))
+    {
+        Some(HeadingRole::Rewards)
+    } else {
+        None
+    }
+}
+
+struct ProgramSection {
+    section: Section,
+    excluded: bool,
+}
+
+fn program_sections(lines: &[Line]) -> Vec<ProgramSection> {
+    let mut out: Vec<ProgramSection> = Vec::new();
+    let mut ancestors: Vec<(usize, String)> = Vec::new();
+    let mut current = ProgramSection {
+        section: Section {
+            heading: None,
+            page: lines.first().map_or(1, |l| l.page),
+            lines: Vec::new(),
+        },
+        excluded: false,
+    };
+    for line in lines {
+        let heading = heading_of(&line.text).filter(|_| !line.attached);
+        let Some((level, heading)) = heading else {
+            current.section.lines.push(line.clone());
+            continue;
+        };
+        ancestors.retain(|(above, _)| *above < level);
+        ancestors.push((level, heading.clone()));
+        let governing = ancestors
+            .iter()
+            .rev()
+            .find_map(|(above, h)| heading_role(h).map(|role| (role, *above, h.clone())));
+        let (exclusion, deep_role) = match governing {
+            Some((HeadingRole::Exclusion, _, h)) => (Some(h), None),
+            Some((_, above, h)) if above > PROGRAM_SECTION_LEVEL => (None, Some(h)),
+            _ => (None, None),
+        };
+        if level > PROGRAM_SECTION_LEVEL && exclusion.is_none() && !current.excluded {
+            current.section.lines.push(line.clone());
+            continue;
+        }
+        let excluded = exclusion.is_some();
+        let label = match exclusion {
+            Some(named) if named == heading => Some(named),
+            Some(named) => Some(format!("{named} > {heading}")),
+            None => deep_role.or_else(|| {
+                ancestors
+                    .iter()
+                    .rev()
+                    .find(|(above, _)| *above <= PROGRAM_SECTION_LEVEL)
+                    .map(|(_, h)| h.clone())
+            }),
+        };
+        out.push(current);
+        current = ProgramSection {
+            section: Section {
+                heading: label,
+                page: line.page,
+                lines: Vec::new(),
+            },
+            excluded,
+        };
+    }
+    out.push(current);
+    out
+}
+
+fn ordered_list_item(line: &str) -> Option<&str> {
+    let digits = line.chars().take_while(char::is_ascii_digit).count();
+    let rest = &line[digits..];
+    let rest = rest.strip_prefix('.').or_else(|| rest.strip_prefix(')'))?;
+    (1..=3)
+        .contains(&digits)
+        .then(|| rest.strip_prefix(' '))
+        .flatten()
+}
+
+fn exclusion_clauses(lines: &[Line]) -> Vec<Vec<Line>> {
+    let as_bullets: Vec<Line> = lines
+        .iter()
+        .map(|line| {
+            let t = line.text.trim();
+            let text = match t.strip_prefix("+ ").or_else(|| ordered_list_item(t)) {
+                Some(item) => format!("- {item}"),
+                None => line.text.clone(),
+            };
+            Line {
+                text,
+                ..line.clone()
+            }
+        })
+        .collect();
+    let listed = bullets(&as_bullets);
+    if listed.is_empty() {
+        return paragraphs(lines);
+    }
+    listed
+}
+
+fn paragraphs(lines: &[Line]) -> Vec<Vec<Line>> {
+    let mut out: Vec<Vec<Line>> = vec![Vec::new()];
+    for line in lines {
+        let shown = if line.attached {
+            line.text.trim_start_matches('#')
+        } else {
+            &line.text
+        };
+        let t = shown.trim();
+        let table_row = t.starts_with('|');
+        if t.is_empty() || table_row {
+            out.push(Vec::new());
+        }
+        if t.chars().any(char::is_alphanumeric) {
+            out.last_mut().expect("starts non-empty").push(Line {
+                text: t.to_string(),
+                ..line.clone()
+            });
+        }
+    }
+    out.retain(|p| p.last().is_some_and(|l| !l.text.ends_with(':')));
     out
 }
 
@@ -1133,13 +1412,17 @@ fn heading_of(line: &str) -> Option<(usize, String)> {
     Some((hashes, rest.to_string()))
 }
 
-fn bullets(lines: &[String]) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
+fn bullets(lines: &[Line]) -> Vec<Vec<Line>> {
+    let mut out: Vec<Vec<Line>> = Vec::new();
     // A blank line closes the open bullet. An indented wrap has no blank line
     // between it and the bullet, so it still joins.
     let mut open = false;
     for line in lines {
-        let t = line.trim();
+        let t = line.text.trim();
+        let part = |text: &str| Line {
+            text: text.to_string(),
+            ..line.clone()
+        };
         if t.is_empty() {
             open = false;
             continue;
@@ -1151,15 +1434,13 @@ fn bullets(lines: &[String]) -> Vec<String> {
         if let Some(item) = item {
             let item = item.trim();
             if !item.is_empty() {
-                out.push(item.to_string());
+                out.push(vec![part(item)]);
                 open = true;
             }
         } else if open && !t.starts_with('#') {
             // A wrapped bullet's continuation line belongs to the bullet
             // above it; before this fix each line became an item of its own.
-            let last = out.last_mut().expect("non-empty");
-            last.push(' ');
-            last.push_str(t);
+            out.last_mut().expect("non-empty").push(part(t));
         }
     }
     out
@@ -1197,6 +1478,26 @@ fn item(
         clause_class,
         text: text.trim().to_string(),
     }
+}
+
+fn item_from_lines(
+    source_id: &str,
+    kind: &str,
+    title: Option<String>,
+    section: Option<String>,
+    section_page: usize,
+    (lines, separator): (&[Line], &str),
+    clause_class: Option<String>,
+) -> Item {
+    let text = join_lines(lines, separator);
+    // `check` prints an exclusion clause whole and any other item by its quote.
+    let cited = if kind == "scope-clause" {
+        lines.first().map(|l| l.page)
+    } else {
+        page_of_quote(lines, &evidence_quote(&text))
+    };
+    let page = cited.unwrap_or(section_page);
+    item(source_id, kind, title, section, page, &text, clause_class)
 }
 
 fn is_reward_heading(h: &str) -> bool {
@@ -1338,46 +1639,58 @@ fn is_reward_amount_line(line: &str) -> bool {
         || t.contains("up to")
 }
 
-fn attach_forward_severity(text: &str) -> String {
-    let lines: Vec<&str> = text.split('\n').collect();
-    let mut out: Vec<String> = Vec::new();
+fn attach_forward_severity(lines: &[Line]) -> Vec<Line> {
+    let mut out: Vec<Line> = Vec::new();
     let mut i = 0usize;
     while i < lines.len() {
-        if let Some(sev) = severity_only(lines[i]) {
+        if let Some(sev) = severity_only(&lines[i].text) {
             i += 1;
-            let mut rewards: Vec<String> = Vec::new();
+            let mut rewards: Vec<Line> = Vec::new();
             while i < lines.len()
-                && severity_only(lines[i]).is_none()
-                && !is_markdown_section(lines[i])
+                && severity_only(&lines[i].text).is_none()
+                && !is_markdown_section(&lines[i].text)
             {
-                let line = lines[i];
+                let page = lines[i].page;
+                let line = lines[i].text.as_str();
                 if is_reward_amount_line(line) {
-                    rewards.push(strip_bullet_marker(line));
+                    rewards.push(Line {
+                        text: strip_bullet_marker(line),
+                        page,
+                        attached: true,
+                    });
                 } else {
-                    if !rewards.is_empty() {
-                        out.push(format!("- {sev}: {}", rewards.join("; ")));
-                        rewards.clear();
-                    }
+                    out.extend(labelled_reward(sev, &rewards));
+                    rewards.clear();
                     if line.trim().is_empty()
                         || is_bullet_line(line)
                         || line.trim_start().starts_with('#')
                     {
-                        out.push(line.to_string());
+                        out.push(lines[i].clone());
                     } else {
-                        out.push(format!("###### {}", line.trim()));
+                        out.push(Line {
+                            text: format!("###### {}", line.trim()),
+                            page,
+                            attached: true,
+                        });
                     }
                 }
                 i += 1;
             }
-            if !rewards.is_empty() {
-                out.push(format!("- {sev}: {}", rewards.join("; ")));
-            }
+            out.extend(labelled_reward(sev, &rewards));
             continue;
         }
-        out.push(lines[i].to_string());
+        out.push(lines[i].clone());
         i += 1;
     }
-    out.join("\n")
+    out
+}
+
+fn labelled_reward(severity: &str, rewards: &[Line]) -> Option<Line> {
+    rewards.first().map(|first| Line {
+        text: format!("- {severity}: {}", join_lines(rewards, "; ")),
+        page: first.page,
+        attached: true,
+    })
 }
 
 fn has_severity_label(text: &str) -> bool {
@@ -1463,42 +1776,45 @@ fn extract_program_page(text: &str, source_id: &str, title: &str) -> Vec<Item> {
     // A severity word in its own block labels the reward lines that follow it,
     // not the line before it. Markdown that already puts the severity on the
     // reward bullet is left as written.
-    let text = attach_forward_severity(text);
+    let page_lines = lines_with_pages(text);
     let mut out = Vec::new();
-    for section in sections(&lines_with_pages(&text), 3) {
+    for ProgramSection { section, excluded } in
+        program_sections(&attach_forward_severity(&page_lines))
+    {
         let heading = section.heading.clone();
         let h = heading.as_deref().unwrap_or("");
-        if is_exclusion_heading(h) {
-            for b in bullets(&section.lines) {
-                let class = vocab::classify_clause(&b).map(str::to_string);
-                out.push(item(
+        if excluded {
+            for b in exclusion_clauses(&section.lines) {
+                let class = vocab::classify_clause(&join_lines(&b, " ")).map(str::to_string);
+                out.push(item_from_lines(
                     source_id,
                     "scope-clause",
                     Some(title.to_string()),
                     heading.clone(),
                     section.page,
-                    &b,
+                    (&b, " "),
                     class,
                 ));
             }
         } else if is_reward_heading(h) || is_scope_heading(h) || is_known_heading(h) {
             for b in bullets(&section.lines) {
-                let kind = program_bullet_kind(h, &b);
+                let text = join_lines(&b, " ");
+                let kind = program_bullet_kind(h, &text);
                 let Some(kind) = kind else {
                     continue;
                 };
                 let class = if kind == "scope-clause" {
-                    vocab::classify_clause(&b).map(str::to_string)
+                    vocab::classify_clause(&text).map(str::to_string)
                 } else {
                     None
                 };
-                out.push(item(
+                out.push(item_from_lines(
                     source_id,
                     kind,
                     Some(title.to_string()),
                     heading.clone(),
                     section.page,
-                    &b,
+                    (&b, " "),
                     class,
                 ));
             }
@@ -1507,18 +1823,18 @@ fn extract_program_page(text: &str, source_id: &str, title: &str) -> Vec<Item> {
     if out.is_empty() {
         // A page with no bullets is still evidence: index its sections so a
         // finding can match its text.
-        for section in sections(&lines_with_pages(&text), 2) {
-            let body = section.lines.join("\n");
+        for section in sections(&page_lines, 2) {
+            let body = join_lines(&section.lines, "\n");
             if body.trim().chars().count() < 40 {
                 continue;
             }
-            out.push(item(
+            out.push(item_from_lines(
                 source_id,
                 "page-section",
                 Some(title.to_string()),
                 section.heading.clone(),
                 section.page,
-                &body,
+                (&section.lines, "\n"),
                 None,
             ));
         }
@@ -1535,31 +1851,31 @@ fn extract_known_issues(text: &str, source_id: &str, title: &str, is_yaml: bool)
     let lines = lines_with_pages(text);
     let mut out = Vec::new();
     for section in sections(&lines, 3) {
-        let body = section.lines.join("\n");
+        let body = join_lines(&section.lines, "\n");
         let heading = section.heading.clone();
         let kind = "known-issue";
         let bullets_here = bullets(&section.lines);
         if bullets_here.is_empty() {
             if body.trim().chars().count() >= 20 {
-                out.push(item(
+                out.push(item_from_lines(
                     source_id,
                     kind,
                     Some(title.to_string()),
                     heading,
                     section.page,
-                    &body,
+                    (&section.lines, "\n"),
                     None,
                 ));
             }
         } else {
             for b in bullets_here {
-                out.push(item(
+                out.push(item_from_lines(
                     source_id,
                     kind,
                     Some(title.to_string()),
                     heading.clone(),
                     section.page,
-                    &b,
+                    (&b, " "),
                     None,
                 ));
             }
@@ -1630,13 +1946,13 @@ fn extract_audit(text: &str, source_id: &str, title: &str) -> Vec<Item> {
             if body.chars().count() < 20 {
                 return Vec::new();
             }
-            return vec![item(
+            return vec![item_from_lines(
                 source_id,
                 "audit-section",
                 Some(title.to_string()),
                 None,
                 1,
-                body,
+                (&lines, "\n"),
                 None,
             )];
         }
@@ -1646,7 +1962,7 @@ fn extract_audit(text: &str, source_id: &str, title: &str) -> Vec<Item> {
     };
     let mut out = Vec::new();
     for section in chosen {
-        let body = section.lines.join("\n");
+        let body = join_lines(&section.lines, "\n");
         let heading = section.heading.clone();
         let kind = if heading.as_deref().is_some_and(is_issue_heading) {
             "audit-finding"
@@ -1656,13 +1972,13 @@ fn extract_audit(text: &str, source_id: &str, title: &str) -> Vec<Item> {
         if body.trim().chars().count() < 20 {
             continue;
         }
-        out.push(item(
+        out.push(item_from_lines(
             source_id,
             kind,
             Some(title.to_string()),
             heading,
             section.page,
-            &body,
+            (&section.lines, "\n"),
             None,
         ));
     }
@@ -1676,6 +1992,20 @@ pub fn excerpt(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn bullets(lines: &[String]) -> Vec<String> {
+        super::bullets(&lines_with_pages(&lines.join("\n")))
+            .iter()
+            .map(|b| join_lines(b, " "))
+            .collect()
+    }
+
+    fn attach_forward_severity(page: &str) -> String {
+        join_lines(
+            &super::attach_forward_severity(&lines_with_pages(page)),
+            "\n",
+        )
+    }
 
     #[test]
     fn slug_is_stable_and_rejects_empty_input() {
@@ -2427,7 +2757,7 @@ mod tests {
         let found = sections(&lines_with_pages("### Deep\nbody"), 2);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].heading, None);
-        assert_eq!(found[0].lines, ["### Deep", "body"]);
+        assert_eq!(join_lines(&found[0].lines, "\n"), "### Deep\nbody");
     }
 
     #[test]

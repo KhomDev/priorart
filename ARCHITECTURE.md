@@ -84,11 +84,11 @@ reads that dossier and a finding and assembles the evidence.
 | Code | Meaning |
 |---|---|
 | 0 | analysis produced (whatever it found) |
-| 1 | only with an opt-in flag: `--fail-on-excluded` and at least one exclusion matched, or `--fail-on-unpayable` and the payout gate returned `payable: false` |
+| 1 | only with an opt-in flag: `--fail-on-excluded` and at least one exclusion matched, or `--fail-on-unpayable` and the payout gate returned `payable: false`; `ledger validate` also exits 1 on a ledger with errors |
 | 2 | usage, IO or parse error |
 
 **Payout (G1)** has three states: `payable: true`, `payable: false`, and `payable: null`. Null
-covers no payout block, no `source_url`, or no claimed severity. Null is never "payable", and
+covers no payout block, no `source_url`, an unstated or conflicting floor, or no claimed severity. Null is never "payable", and
 `--fail-on-unpayable` doesn't fire on it.
 
 **Unread is not a pass:** an input the import skips (an unreadable PDF, for example) is always
@@ -121,7 +121,7 @@ reports a pass.
 | A scanned, image-only PDF | no text; the file must be converted outside priorart (OCR isn't attempted) |
 | A finding with fewer than 2 symbol identifiers | a note that prior items can't be ranked; the gates still run |
 | A prior item that shares identifiers but a different mechanism | it is listed, with `their mechanism` against `yours`; ranking ignores the mechanism |
-| A false alarm (an unrelated item ranked) | measured at 26/60 = 43.3% on the public benchmark; that's why the output is a reading list ([docs/benchmark.md](docs/benchmark.md)) |
+| A false alarm (an unrelated item ranked) | measured at 15/60 = 25.0% on the Tapioca benchmark (26/60 = 43.3% for 0.1.0) and higher on other corpora; that's why the output is a reading list ([docs/benchmark.md](docs/benchmark.md)) |
 | A wrong transcription in `program.yaml` | G1 is confidently wrong; the ledger validator rejects an uncited entry |
 | An invalid dossier | exit 2 with the schema error |
 

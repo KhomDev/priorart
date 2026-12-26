@@ -11,7 +11,9 @@ scores nothing, so the matcher scores code identifiers instead.
 Two classes, extracted from the finding and from every dossier item:
 
 - **Symbols** - function, error, contract and qualified names: `snake_case`,
-  `camelCase`, `Contract.function`, `module::function`, plus backticked spans
+  `PascalCase`, `Contract.function`, `module::function`, a name followed by `(`,
+  plus backticked spans. A lower-case-first name such as distributeFees counts
+  only in backticks or before `(`
   (a backticked span is split on whitespace, commas and parentheses, so a
   backticked sentence contributes its tokens, not one giant identifier).
   Examples: `distributeFees`, `FeeAccountingMismatch`,
@@ -108,8 +110,8 @@ claim. If it is absent, the comparison line is omitted.
 
 - A finding in a large repository shares symbols with its neighbours: helpers,
   base contracts, shared errors. The specificity rule reduces this; it does not
-  remove it. 43.3% of judged-unique findings got at least one prior item on the
-  final build, which is why the duplicate warning is off.
+  remove it. 25.0% of judged-unique findings got at least one prior item on the
+  0.1.3 build (43.3% on 0.1.0), which is why the duplicate warning is off.
 - The threshold is a stated heuristic, calibrated only on the public corpus. It
   is not a probability.
 - A missed duplicate costs a rejection; a false alarm costs reading time. The
