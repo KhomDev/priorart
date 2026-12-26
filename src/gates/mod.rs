@@ -24,31 +24,33 @@ pub struct Preconditions {
 }
 
 static ROLE_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(owner|admin|operator|governance|guardian|governor|privileged|onlyOwner|role|capability)\b")
+    Regex::new(r"(?i)\b(owners?|admins?|administrators?|operators?|governance|guardians?|governors?|privileged|onlyOwner|roles?|capability|capabilities)\b")
         .expect("role")
 });
 static ANY_USER_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b(any user|anyone|unprivileged|without permission|permissionless|no role|any attacker)\b")
         .expect("any user")
 });
-static ORACLE_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)\b(oracle|price feed|chainlink|twap)\b").expect("oracle"));
+static ORACLE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(oracles?|price feeds?|chainlink|twap)\b").expect("oracle")
+});
 static FRONT_RUN_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(front[- ]?run|frontrun|sandwich|mempool)\b").expect("front run")
+    Regex::new(r"(?i)\b(front[- ]?(?:runs?|ran|running|runners?|runnable)|sandwich(?:es|ed|ing)?|mempool)\b").expect("front run")
 });
 static USER_INPUT_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b(user input|self[- ]inflicted|malformed input|victim.s own)\b")
         .expect("user input")
 });
 static OFF_CHAIN_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(off[- ]?chain|relayer|backend|indexer|node software)\b").expect("off chain")
+    Regex::new(r"(?i)\b(off[- ]?chain|relayers?|backend|indexers?|node software)\b")
+        .expect("off chain")
 });
 static THIRD_PARTY_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(third[- ]party|external dependency|external protocol|bridge)\b")
+    Regex::new(r"(?i)\b(third[- ]part(?:y|ies)|external dependenc(?:y|ies)|external protocols?|bridges?)\b")
         .expect("third party")
 });
 static KNOWN_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(known issue|previously reported|already known|acknowledged)\b")
+    Regex::new(r"(?i)\b(known issues?|previously reported|already known|acknowledged)\b")
         .expect("known")
 });
 static TESTING_RE: LazyLock<Regex> = LazyLock::new(|| {
@@ -56,26 +58,30 @@ static TESTING_RE: LazyLock<Regex> = LazyLock::new(|| {
         .expect("testing")
 });
 static NON_STANDARD_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(fee[- ]on[- ]transfer|rebasing|non[- ]standard token)\b").expect("token")
+    Regex::new(r"(?i)\b(fee[- ]on[- ]transfer|rebasing|non[- ]standard tokens?)\b").expect("token")
 });
 static BEST_PRACTICE_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(best practice|convention|code style|gas optimisation|gas optimization)\b")
-        .expect("best practice")
+    Regex::new(
+        r"(?i)\b(best practices?|conventions?|code style|gas optimisation|gas optimization)\b",
+    )
+    .expect("best practice")
 });
 static DESIGN_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(by design|as designed|intended behaviou?r|design choice|trade[- ]off)\b")
-        .expect("design")
+    Regex::new(
+        r"(?i)\b(by design|as designed|intended behaviou?r|design choices?|trade[- ]offs?)\b",
+    )
+    .expect("design")
 });
 static ATOMIC_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(atomic|flash ?loan|multicall|single transaction|same transaction)\b")
+    Regex::new(r"(?i)\b(atomic|atomically|flash[- ]?loans?|multicall|single transaction|same transaction)\b")
         .expect("atomic")
 });
 static LOSS_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(drain|theft|steal|stolen|extract|transfer out|loss of funds|insolvent)\b")
+    Regex::new(r"(?i)\b(drain(?:s|ed|ing)?|thefts?|steal(?:s|ing)?|stolen|extract(?:s|ed|ing)?|transfer out|loss of funds|insolvent)\b")
         .expect("loss")
 });
 static DOS_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(freeze|frozen|locked|denial of service|grief|liveness|halt|brick)\b")
+    Regex::new(r"(?i)\b(freez(?:e|es|ing)|frozen|locked|denial of service|grief(?:s|ed|ing)?|liveness|halt(?:s|ed|ing)?|brick(?:s|ed|ing)?)\b")
         .expect("dos")
 });
 
@@ -745,6 +751,33 @@ mod tests {
             assert_eq!(Preconditions::default().trigger(class), None, "{class}");
         }
         assert_eq!(only("role").trigger("scope_boundary"), None);
+    }
+
+    #[test]
+    fn inflected_words_state_the_same_precondition() {
+        for text in [
+            "The attack is front-running the reveal.",
+            "It can be frontrunning.",
+            "A searcher front-runs the call.",
+            "The victim's swap is sandwiched.",
+        ] {
+            assert!(preconditions(text).front_run.is_some(), "{text}");
+        }
+        assert!(preconditions("Only the owners can call it.").role.is_some());
+        assert!(preconditions("Two operators collude.").role.is_some());
+        assert!(preconditions("The oracles are stale.").oracle.is_some());
+        assert!(preconditions("Both bridges must fail.")
+            .third_party
+            .is_some());
+        assert!(preconditions("The call uses a flash-loan.").atomic);
+        assert!(preconditions("The call drains the vault.").fund_loss);
+        assert!(preconditions("The call bricks the vault.").dos);
+        assert!(preconditions("It does not need front-running.")
+            .front_run
+            .is_none());
+        assert!(preconditions("The ownership record is stale.")
+            .role
+            .is_none());
     }
 
     #[test]

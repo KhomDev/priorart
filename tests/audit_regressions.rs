@@ -181,3 +181,44 @@ fn exclusions_are_read_from_ordered_lists_and_paragraphs() {
         ["Attacks by a privileged role.", "| Class |", "| Phishing |"]
     );
 }
+
+fn check(tmp: &TempDir, finding: &str) -> (String, Value) {
+    build_dossier(tmp);
+    let finding = tmp.write("finding.md", finding);
+    let dossier = tmp.join("out.dossier");
+    let args = [
+        "check",
+        finding.to_str().unwrap(),
+        "--dossier",
+        dossier.to_str().unwrap(),
+    ];
+    let text = run(&args);
+    assert_eq!(text.code, 0, "{}", text.stderr);
+    let json = run(&[&args[..], &["--json"]].concat());
+    assert_eq!(json.code, 0, "{}", json.stderr);
+    (text.stdout, serde_json::from_str(&json.stdout).unwrap())
+}
+
+fn note<'a>(report: &'a Value, start: &str) -> Vec<&'a str> {
+    report["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .filter(|n| n.starts_with(start))
+        .collect()
+}
+
+#[test]
+fn a_front_running_finding_is_shown_the_front_running_clause() {
+    let tmp = TempDir::new("front-running");
+    tmp.write(
+        "program/scope.md",
+        "## Out of scope\n- Vulnerabilities exploitable through front-running only\n",
+    );
+    let (_, report) = check(
+        &tmp,
+        "# Reveal\n\nAny user can steal the reveal by front-running it.\n",
+    );
+    assert_eq!(report["exclusions"][0]["clause_class"], "front_run_only");
+}
