@@ -199,6 +199,12 @@ pub fn read_program_dir_with(
                 input.rel_path
             ));
         }
+        if input.scraped_pdf {
+            notes.push(format!(
+                "{} was read by the built-in PDF scrape, which sees no page breaks and no compressed text: its quotes all say p.1 and part of it may be missing. For real pages, run pdftotext -layout and save the .txt instead.",
+                input.rel_path
+            ));
+        }
         sources.push(Source {
             id: source_id.clone(),
             kind: input.kind.clone(),
@@ -724,6 +730,7 @@ struct Input {
     text: Option<String>,
     warning: Option<String>,
     empty_html: bool,
+    scraped_pdf: bool,
 }
 
 impl Input {
@@ -752,9 +759,11 @@ impl Input {
         let mut pages = 1;
         let mut warning = None;
         let mut empty_html = false;
+        let mut scraped_pdf = false;
         if is_pdf(path) {
-            match pdf_to_text_with(path, options.use_pdftotext) {
-                Ok(t) => {
+            match read_pdf(path, options.use_pdftotext) {
+                Ok((t, reader)) => {
+                    scraped_pdf = reader == PdfReader::BuiltInScrape;
                     pages = 1 + t.matches('\u{0c}').count();
                     text = Some(t);
                 }
@@ -787,6 +796,7 @@ impl Input {
             text,
             warning,
             empty_html,
+            scraped_pdf,
         })
     }
 
@@ -823,13 +833,23 @@ pub fn pdf_to_text(path: &Path) -> Result<String, String> {
 }
 
 pub fn pdf_to_text_with(path: &Path, use_pdftotext: bool) -> Result<String, String> {
+    read_pdf(path, use_pdftotext).map(|(text, _)| text)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PdfReader {
+    BuiltInScrape,
+    Pdftotext,
+}
+
+fn read_pdf(path: &Path, use_pdftotext: bool) -> Result<(String, PdfReader), String> {
     // A PDF is read as a regular file like every other input: a symlink, FIFO
     // or device is refused by name before anything is opened.
     let bytes = read_regular_file(path)?;
     let scraped = scrape_pdf_literals(&bytes);
     let letters = scraped.chars().filter(|c| c.is_alphanumeric()).count();
     if letters > 40 {
-        return Ok(scraped);
+        return Ok((scraped, PdfReader::BuiltInScrape));
     }
     if !use_pdftotext {
         return Err(format!(
@@ -844,6 +864,7 @@ pub fn pdf_to_text_with(path: &Path, use_pdftotext: bool) -> Result<String, Stri
         ));
     };
     run_pdftotext(&program, path, PDFTOTEXT_TIMEOUT, PDFTOTEXT_MAX_OUTPUT)
+        .map(|text| (text, PdfReader::Pdftotext))
         .map_err(|e| format!("{}: {e}", path.display()))
 }
 

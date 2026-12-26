@@ -333,3 +333,18 @@ fn an_input_that_was_not_read_is_named() {
     }
     assert!(!output.contains("logo.png"), "{output}");
 }
+
+#[test]
+fn a_scraped_pdf_says_its_page_numbers_are_not_real() {
+    let tmp = TempDir::new("scraped-pdf");
+    tmp.write("program/scope.md", "## Out of scope\n- Phishing\n");
+    tmp.write(
+        "program/audits/report.pdf",
+        "%PDF-1.4\n/Type /Page BT (Page one names nothing that a finding could match here) Tj ET\n/Type /Page BT (The settle_rebate helper rounds down) Tj ET\n",
+    );
+    let (_, output) = build_dossier(&tmp);
+    assert!(
+        output.contains("audits/report.pdf was read by the built-in PDF scrape"),
+        "{output}"
+    );
+}
