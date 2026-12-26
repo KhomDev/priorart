@@ -189,7 +189,7 @@ impl Preconditions {
             "non_standard_token" => self.non_standard_token.as_ref().map(|t| {
                 format!("the finding depends on non-standard token behaviour ({t})")
             }),
-            // scope_boundary is G3's job; it is reported there.
+            // A scope_boundary clause is compared with the cited paths in `scope`.
             _ => None,
         }
     }
@@ -226,11 +226,12 @@ pub struct ScopeEvidence {
     pub inside: Vec<String>,
     pub outside: Vec<String>,
     pub scope_entries: usize,
+    pub excluded: Vec<String>,
 }
 
 impl ScopeEvidence {
     pub fn lines(&self) -> Vec<String> {
-        let mut out = Vec::new();
+        let mut out = self.excluded.clone();
         if self.scope_entries == 0 {
             out.push(
                 "no in-scope file list was indexed from the program page; scope was not traced"
@@ -239,6 +240,9 @@ impl ScopeEvidence {
             return out;
         }
         if self.inside.is_empty() && self.outside.is_empty() {
+            if !out.is_empty() {
+                return out;
+            }
             out.push(
                 "the finding names no scoped file or contract, so the root cause was not traced"
                     .to_string(),
@@ -299,6 +303,23 @@ pub fn scope(dossier: &Dossier, finding_text: &str) -> ScopeEvidence {
     };
     for p in &paths {
         let bare = p.split(':').next().unwrap_or(p);
+        let excluding = dossier
+            .items
+            .iter()
+            .filter(|i| i.kind == "scope-clause")
+            .find(|i| names_path(&i.text, bare));
+        if let Some(clause) = excluding {
+            ev.excluded.push(format!(
+                "an exclusion names the cited {p}: \"{}\" ({} p.{}) - read the clause",
+                matching::collapse(&clause.text),
+                clause.title.as_deref().unwrap_or(&clause.source_id),
+                clause.page
+            ));
+            // A bare file name can also be the in-scope file of the same name.
+            if bare.contains('/') {
+                continue;
+            }
+        }
         if scope_entries.iter().any(|s| names_path(s, bare)) {
             ev.inside.push(p.clone());
         } else {

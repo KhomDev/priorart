@@ -241,3 +241,23 @@ fn a_scope_entry_with_markup_or_a_description_still_names_its_path() {
     );
     assert!(g3.contains("it also cites src/other/Skim.sol -"), "{g3}");
 }
+
+#[test]
+fn a_cited_path_in_the_out_of_scope_list_is_reported() {
+    let tmp = TempDir::new("excluded-path");
+    tmp.write(
+        "program/scope.md",
+        "## In scope\n- src/\n## Out of scope\n- src/mocks/ and test helpers\n- Gas griefing and/or spam\n",
+    );
+    let (_, report) = check(
+        &tmp,
+        "# Bug\n\nThe bug is in src/mocks/MockVault.sol, reached from src/Vault.sol.\n",
+    );
+    let g3 = note(&report, "G3 scope:").join("\n");
+    assert!(
+        g3.contains("an exclusion names the cited src/mocks/MockVault.sol: \"src/mocks/ and test helpers\" (scope.md p.1)"),
+        "{g3}"
+    );
+    assert!(g3.contains("scoped code: src/Vault.sol"), "{g3}");
+    assert!(!g3.contains("scoped code: src/mocks"), "{g3}");
+}
