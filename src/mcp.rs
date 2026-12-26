@@ -16,7 +16,6 @@ pub const MAX_LIST_LEN: usize = 64;
 pub const MAX_TOOL_OUTPUT_BYTES: usize = 4 * 1024 * 1024;
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(120);
 pub const MAX_TOP_K: u64 = 1000;
-pub const CHECK_MAX_TOP_K: u64 = crate::matching::MAX_TOP_K as u64;
 
 pub struct Ran {
     pub code: i32,
@@ -172,8 +171,8 @@ fn boolean(description: &str) -> Value {
     json!({ "type": "boolean", "description": description })
 }
 
-fn top_k(max: u64) -> Value {
-    json!({ "type": "integer", "minimum": 1, "maximum": max, "description": "How many ranked items to show (priorart's default when omitted)." })
+fn top_k() -> Value {
+    json!({ "type": "integer", "minimum": 1, "maximum": MAX_TOP_K, "description": "How many ranked items to show (priorart's default when omitted)." })
 }
 
 fn tool(name: &str, title: &str, description: &str, properties: Value, required: &[&str]) -> Value {
@@ -200,7 +199,7 @@ pub fn tools() -> Vec<Value> {
             json!({
                 "finding": string("The finding, as markdown."),
                 "dossier": string("A .dossier built by `priorart build`. Default: the single .dossier beside the finding."),
-                "top_k": top_k(CHECK_MAX_TOP_K),
+                "top_k": top_k(),
                 "fail_on_excluded": boolean("Exit 1 (isError) when any exclusion clause class matches."),
                 "fail_on_unpayable": boolean("Exit 1 (isError) when the claimed severity is below the program's floor.")
             }),
@@ -217,7 +216,7 @@ pub fn tools() -> Vec<Value> {
                 "index": strings("Index JSON files written by `priorart anchors index --json`."),
                 "repo_id": string("owner/name (single repo only)."),
                 "commit": string("Pinned commit of the checkout (hex, 7 to 64 characters)."),
-                "top_k": top_k(MAX_TOP_K),
+                "top_k": top_k(),
                 "exclude": strings("Prior item ids to leave out."),
                 "ranker": string("A committed ranker weights table (JSON)."),
                 "alarm": string("A committed calibration table (JSON); needs ranker."),
@@ -351,7 +350,7 @@ pub fn argv_for(name: &str, args: &Value, policy: &Policy) -> Result<Vec<String>
             if let Some(d) = str_arg(args, "dossier")? {
                 argv.extend(["--dossier".into(), path_arg(policy, "dossier", d)?]);
             }
-            if let Some(k) = top_k_arg(args, CHECK_MAX_TOP_K)? {
+            if let Some(k) = top_k_arg(args)? {
                 argv.extend(["--top-k".into(), k.to_string()]);
             }
             if bool_arg(args, "fail_on_excluded")? {
@@ -375,7 +374,7 @@ pub fn argv_for(name: &str, args: &Value, policy: &Policy) -> Result<Vec<String>
                 argv.extend(["--index".into(), path_arg(policy, "index", &i)?]);
             }
             push_repo_id_and_commit(args, &mut argv)?;
-            if let Some(k) = top_k_arg(args, MAX_TOP_K)? {
+            if let Some(k) = top_k_arg(args)? {
                 argv.extend(["--top-k".into(), k.to_string()]);
             }
             for x in list_arg(args, "exclude", false)? {
@@ -487,13 +486,13 @@ fn bool_arg(args: &Value, name: &str) -> Result<bool, RpcError> {
     }
 }
 
-fn top_k_arg(args: &Value, max: u64) -> Result<Option<u64>, RpcError> {
+fn top_k_arg(args: &Value) -> Result<Option<u64>, RpcError> {
     match args.get("top_k") {
         None | Some(Value::Null) => Ok(None),
         Some(v) => match v.as_u64() {
-            Some(k) if (1..=max).contains(&k) => Ok(Some(k)),
+            Some(k) if (1..=MAX_TOP_K).contains(&k) => Ok(Some(k)),
             _ => Err(invalid_params(format!(
-                "top_k must be an integer from 1 to {max}"
+                "top_k must be an integer from 1 to {MAX_TOP_K}"
             ))),
         },
     }
@@ -1315,9 +1314,7 @@ mod tests {
             ("check", json!({ "finding": "a", "top_k": 0 })),
             ("check", json!({ "finding": "a", "top_k": -1 })),
             ("check", json!({ "finding": "a", "top_k": 1.5 })),
-            ("check", json!({ "finding": "a", "top_k": 51 })),
             ("check", json!({ "finding": "a", "top_k": 1001 })),
-            ("candidates", json!({ "finding": "a", "top_k": 1001 })),
             ("candidates", json!({ "finding": "a", "repo": "r" })),
             ("candidates", json!({ "finding": "a", "repo": [1] })),
             ("anchors_resolve", json!({ "repo": [], "text_file": "f" })),

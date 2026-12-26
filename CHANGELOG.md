@@ -20,7 +20,6 @@ appears here only if it came from a command that can be re-run.
   rejection dataset stays CC BY 4.0.
 - `check` says where the claimed severity sits against the floor ("High is at or above the floor") instead of "High is
   payable". The JSON field `payable` is unchanged.
-- MCP: `check` advertises and accepts `top_k` 1 to 50, the range the command accepts. It advertised 1000 before.
 
 ### Fixed
 
