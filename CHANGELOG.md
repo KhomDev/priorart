@@ -18,6 +18,25 @@ appears here only if it came from a command that can be re-run.
 - The licence of the code and docs is MITNC-1.1 (MIT + No Capture) instead of MITNC-1.0. The README, `docs/`, the plugin
   manifests and `rejections summary` still said MIT; they now name it. Copies released earlier keep their licence. The
   rejection dataset stays CC BY 4.0.
+- `check` says where the claimed severity sits against the floor ("High is at or above the floor") instead of "High is
+  payable". The JSON field `payable` is unchanged.
+- MCP: `check` advertises and accepts `top_k` 1 to 50, the range the command accepts. It advertised 1000 before.
+
+### Fixed
+
+- A quote is cited at the page that holds it. Before, every quote took the page of its section heading, and a report
+  without headings (all `pdftotext` output) was cited as p.1 throughout. **Rebuild dossiers made by an earlier version.**
+- Exclusions under a sub-heading of "Out of scope", in a numbered or `+` list, or written as paragraphs are indexed.
+  They were dropped, or listed as in scope, before.
+- `front-running`, `frontrunning`, `sandwiched`, plurals and similar forms state the same precondition as the base word.
+- A cited path that an out-of-scope clause names is reported under G3. `check` did not compare the two before.
+- A scope entry with backticks or a description matches the path it names.
+- `check` says "not checked" when the dossier holds no exclusion clause, and counts the clauses it could not compare.
+- An unstated or conflicting `floor_status` gives no payout result, as the docs said.
+- `build` names every document it did not read, every source that gave no item, and every PDF read without page breaks.
+  A folder that cannot be listed is an error instead of an empty one.
+- `fetch --force` never overwrites a page you saved by hand, and a refused URL creates no folder.
+- UTF-16 text files with a byte order mark are read.
 
 ## [0.2.5] - 2026-12-22
 
