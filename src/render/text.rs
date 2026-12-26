@@ -108,7 +108,9 @@ pub fn check(report: &CheckReport, dossier: &Dossier, finding_text: &str) -> Str
                 "share"
             }
         )
-    } else if report.finding.identifiers.len() < matching::MIN_SHARED_IDENTIFIERS {
+    } else if matching::Profile::from_text(finding_text).symbols.len()
+        < matching::MIN_SHARED_IDENTIFIERS
+    {
         "nothing ranked (the finding names fewer than 2 symbol identifiers)".to_string()
     } else {
         "nothing ranked (no prior item shares >=2 symbol identifiers)".to_string()

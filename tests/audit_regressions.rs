@@ -379,3 +379,17 @@ fn a_utf16_file_from_a_windows_redirect_is_read() {
     let report: Value = serde_json::from_str(&checked.stdout).expect(&checked.stderr);
     assert_eq!(report["exclusions"][0]["clause_class"], "privileged_role");
 }
+
+#[test]
+fn paths_are_not_counted_as_symbols_when_nothing_ranks() {
+    let tmp = TempDir::new("paths-only");
+    tmp.write("program/scope.md", "## Out of scope\n- Phishing\n");
+    let (text, _) = check(
+        &tmp,
+        "# Bug\n\nsettle_rebate in src/Vault.sol and src/Bank.sol is wrong.\n",
+    );
+    assert!(
+        text.contains("nothing ranked (the finding names fewer than 2 symbol identifiers)"),
+        "{text}"
+    );
+}
