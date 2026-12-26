@@ -426,6 +426,14 @@ pub fn payout(dossier: &Dossier, claimed: Option<Severity>) -> PayoutEvidence {
             ..base
         };
     }
+    if let Some(status @ ("unstated" | "conflicting")) = p.floor_status.as_deref() {
+        return PayoutEvidence {
+            detail: Some(format!(
+                "floor_status is {status:?}: the program states no single floor, so the gate reports no result. Read the reward terms."
+            )),
+            ..base
+        };
+    }
     if p.source_url.as_deref().unwrap_or("").trim().is_empty() {
         return PayoutEvidence {
             detail: Some(
@@ -760,6 +768,21 @@ mod tests {
         let ev = payout(&d, Some(Severity::High));
         assert_eq!(ev.payable, None);
         assert!(ev.detail.unwrap().contains("no source_url"));
+    }
+
+    #[test]
+    fn only_a_documented_floor_gives_a_payout_result() {
+        for (status, payable) in [
+            (Some("documented"), Some(true)),
+            (None, Some(true)),
+            (Some("unstated"), None),
+            (Some("conflicting"), None),
+        ] {
+            let mut p = terms("high_and_above", Some("high"));
+            p.floor_status = status.map(str::to_string);
+            let ev = payout(&dossier_with(vec![], Some(p)), Some(Severity::High));
+            assert_eq!(ev.payable, payable, "{status:?}");
+        }
     }
 
     #[test]

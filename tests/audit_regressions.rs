@@ -295,3 +295,18 @@ fn clauses_that_are_not_compared_are_counted() {
         "{g2:?}"
     );
 }
+
+#[test]
+fn an_unstated_or_conflicting_floor_gives_no_payout_result() {
+    for status in ["unstated", "conflicting"] {
+        let tmp = TempDir::new("floor-status");
+        tmp.write("program/scope.md", "## Rewards\n- Medium: $500\n");
+        tmp.write(
+            "program/program.yaml",
+            &format!("id: demo\npayout:\n  tier_shape: medium_and_above\n  floor_status: {status}\n  source_url: https://example.invalid/rewards\n"),
+        );
+        let (text, report) = check(&tmp, "# Bug\n\nSeverity: High\n");
+        assert!(report["payout"]["payable"].is_null(), "{report}");
+        assert!(text.contains(status), "{text}");
+    }
+}
