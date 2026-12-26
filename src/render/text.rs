@@ -160,7 +160,9 @@ pub fn check(report: &CheckReport, dossier: &Dossier, finding_text: &str) -> Str
 
     // -------------------------------------------------------- IS IT EXCLUDED?
     let pre = crate::gates::preconditions(finding_text).summary();
-    let excluded_head = if report.exclusions.is_empty() {
+    let excluded_head = if crate::gates::clause_coverage(dossier).indexed == 0 {
+        format!("not checked: no exclusion clause was indexed ({pre})")
+    } else if report.exclusions.is_empty() {
         format!("no clause class matches your preconditions ({pre})")
     } else {
         format!(

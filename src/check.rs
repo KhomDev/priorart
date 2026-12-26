@@ -49,6 +49,9 @@ pub fn build(
     for line in coverage {
         notes.push(format!("G4 prior audits: {line}"));
     }
+    if let Some(line) = gates::clause_coverage(dossier).line() {
+        notes.push(format!("G2 exclusion: {line}"));
+    }
     for line in scope_evidence.lines() {
         notes.push(format!("G3 scope: {line}"));
     }

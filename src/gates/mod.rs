@@ -195,6 +195,44 @@ impl Preconditions {
     }
 }
 
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct ClauseCoverage {
+    pub indexed: usize,
+    pub not_compared: usize,
+}
+
+const PATH_CLAUSE_CLASS: &str = "scope_boundary";
+
+fn is_compared(class: &str) -> bool {
+    vocab::clause_class(class).is_some() && class != PATH_CLAUSE_CLASS
+}
+
+pub fn clause_coverage(dossier: &Dossier) -> ClauseCoverage {
+    let mut coverage = ClauseCoverage::default();
+    for item in dossier.items.iter().filter(|i| i.kind == "scope-clause") {
+        coverage.indexed += 1;
+        if !item.clause_class.as_deref().is_some_and(is_compared) {
+            coverage.not_compared += 1;
+        }
+    }
+    coverage
+}
+
+impl ClauseCoverage {
+    pub fn line(&self) -> Option<String> {
+        if self.indexed == 0 {
+            Some("no exclusion clause was indexed from the program page, so exclusion was not checked".into())
+        } else if self.not_compared > 0 {
+            Some(format!(
+                "{} of {} indexed exclusion clause(s) have no class that is compared with your preconditions; read them on the program page",
+                self.not_compared, self.indexed
+            ))
+        } else {
+            None
+        }
+    }
+}
+
 pub fn exclusions(dossier: &Dossier, finding_text: &str) -> Vec<ExclusionEvidence> {
     let pre = preconditions(finding_text);
     let mut out = Vec::new();
@@ -823,6 +861,32 @@ mod tests {
         assert!(preconditions("The ownership record is stale.")
             .role
             .is_none());
+    }
+
+    #[test]
+    fn every_class_counted_as_compared_has_a_trigger() {
+        let everything = Preconditions {
+            role: Some("x".into()),
+            front_run: Some("x".into()),
+            best_practice: Some("x".into()),
+            design: Some("x".into()),
+            off_chain: Some("x".into()),
+            third_party: Some("x".into()),
+            user_input: Some("x".into()),
+            known_issue: Some("x".into()),
+            testing: Some("x".into()),
+            non_standard_token: Some("x".into()),
+            dos: true,
+            ..Default::default()
+        };
+        for class in vocab::clause_class_ids() {
+            assert_eq!(
+                is_compared(class),
+                everything.trigger(class).is_some(),
+                "{class}"
+            );
+        }
+        assert!(!is_compared("not_a_class"));
     }
 
     #[test]

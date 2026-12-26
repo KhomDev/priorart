@@ -261,3 +261,37 @@ fn a_cited_path_in_the_out_of_scope_list_is_reported() {
     assert!(g3.contains("scoped code: src/Vault.sol"), "{g3}");
     assert!(!g3.contains("scoped code: src/mocks"), "{g3}");
 }
+
+#[test]
+fn a_dossier_without_exclusions_says_the_check_did_not_run() {
+    let tmp = TempDir::new("no-clauses");
+    tmp.write(
+        "program/audits/report.md",
+        "## H-01 settle_rebate rounds down\nThe settle_rebate helper rounds down.\n",
+    );
+    let (text, report) = check(&tmp, "# Bug\n\nThe admin can drain it.\n");
+    assert!(
+        text.contains("IS IT EXCLUDED?       not checked: no exclusion clause was indexed"),
+        "{text}"
+    );
+    assert_eq!(
+        note(&report, "G2 exclusion:"),
+        ["G2 exclusion: no exclusion clause was indexed from the program page, so exclusion was not checked"]
+    );
+}
+
+#[test]
+fn clauses_that_are_not_compared_are_counted() {
+    let tmp = TempDir::new("uncompared");
+    tmp.write(
+        "program/scope.md",
+        "## Out of scope\n- Gas optimization\n- Purple elephants\n",
+    );
+    let (_, report) = check(&tmp, "# Bug\n\nThe admin can drain it.\n");
+    let g2 = note(&report, "G2 exclusion:");
+    assert_eq!(g2.len(), 1);
+    assert!(
+        g2[0].contains("1 of 2 indexed exclusion clause(s)"),
+        "{g2:?}"
+    );
+}
