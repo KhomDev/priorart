@@ -25,10 +25,10 @@ exclude_re = [
     # An empty body, or one over 32 bytes (which needs non-ASCII), fails both lookups below.
     'src/dossier/html\.rs:721:24: replace \|\| with && in',
     # "scope" already matches every heading that contains "in-scope" or "assets in scope".
-    'src/dossier/import\.rs:1299:63: replace \|\| with && in is_scope_heading',
+    'src/dossier/import\.rs:1448:63: replace \|\| with && in is_scope_heading',
     # "usd" already matches every text that contains "usdc" or "usdt".
-    'src/dossier/import\.rs:1394:9: replace \|\| with && in is_reward_amount_line',
-    'src/dossier/import\.rs:1487:9: replace \|\| with && in has_currency_amount',
+    'src/dossier/import\.rs:1543:9: replace \|\| with && in is_reward_amount_line',
+    'src/dossier/import\.rs:1639:9: replace \|\| with && in has_currency_amount',
     # `e & f` and `!e & g` never share a bit, so xor and or agree.
     'src/dossier/sha256\.rs:46:30: replace \^ with \| in digest',
     # The majority of three bits: xor and or of the pairwise ands agree on all eight inputs.

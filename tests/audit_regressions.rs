@@ -81,3 +81,103 @@ fn a_page_without_lists_is_quoted_without_markup_the_import_added() {
     assert!(!item["quote"].as_str().unwrap().contains('#'), "{item}");
     assert!(!item["text"].as_str().unwrap().contains('#'), "{item}");
 }
+
+fn kinds_and_texts(dossier: &Value) -> Vec<(String, String)> {
+    items(dossier)
+        .iter()
+        .map(|i| {
+            (
+                i["kind"].as_str().unwrap().to_string(),
+                i["text"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect()
+}
+
+fn clauses(page: &str) -> Vec<String> {
+    let tmp = TempDir::new("clauses");
+    tmp.write("program/scope.md", page);
+    let (dossier, _) = build_dossier(&tmp);
+    kinds_and_texts(&dossier)
+        .into_iter()
+        .filter(|(kind, _)| kind == "scope-clause")
+        .map(|(_, text)| text)
+        .collect()
+}
+
+#[test]
+fn an_exclusion_heading_covers_its_sub_headings() {
+    let tmp = TempDir::new("nested-exclusions");
+    tmp.write(
+        "program/scope.md",
+        "# Program\n## Out of scope\n### Smart contracts\n- Attacks requiring access to privileged addresses\n#### Website\n- Clickjacking\n## In scope\n- src/Vault.sol\n",
+    );
+    let (dossier, _) = build_dossier(&tmp);
+    let clause = &items(&dossier)[0];
+    assert_eq!(clause["kind"], "scope-clause");
+    assert_eq!(clause["clause_class"], "privileged_role");
+    assert_eq!(clause["section"], "Out of scope > Smart contracts");
+    assert_eq!(
+        kinds_and_texts(&dossier)[1..],
+        [
+            ("scope-clause".to_string(), "Clickjacking".to_string()),
+            ("scope-path".to_string(), "src/Vault.sol".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn a_deep_exclusion_heading_ends_the_in_scope_list_above_it() {
+    let tmp = TempDir::new("deep-exclusion");
+    tmp.write(
+        "program/scope.md",
+        "### Assets in scope\n- src/Vault.sol\n#### Out of scope\n- src/mocks/Mock.sol\n#### Contracts\n- src/Bank.sol\n",
+    );
+    let (dossier, _) = build_dossier(&tmp);
+    let got = kinds_and_texts(&dossier);
+    let got: Vec<(&str, &str)> = got.iter().map(|(k, t)| (k.as_str(), t.as_str())).collect();
+    assert_eq!(
+        got,
+        [
+            ("scope-path", "src/Vault.sol"),
+            ("scope-clause", "src/mocks/Mock.sol"),
+            ("scope-path", "src/Bank.sol"),
+        ]
+    );
+}
+
+#[test]
+fn an_in_scope_sub_heading_is_not_excluded() {
+    assert_eq!(
+        clauses("# Exclusions and rules\n- Phishing\n## Assets in scope\n- src/Vault.sol\n## Rules\n- Spam\n"),
+        ["Phishing", "Spam"]
+    );
+    let tmp = TempDir::new("title-exclusions");
+    tmp.write(
+        "program/scope.md",
+        "# Rules and exclusions\n## Rewards\n- High: $5,000\n### Out of scope\n- Phishing\n#### In scope\n- src/Vault.sol\n",
+    );
+    let (dossier, _) = build_dossier(&tmp);
+    let got = kinds_and_texts(&dossier);
+    let got: Vec<(&str, &str)> = got.iter().map(|(k, t)| (k.as_str(), t.as_str())).collect();
+    assert_eq!(
+        got,
+        [
+            ("payout-tier", "High: $5,000"),
+            ("scope-clause", "Phishing"),
+            ("scope-path", "src/Vault.sol"),
+        ]
+    );
+}
+
+#[test]
+fn exclusions_are_read_from_ordered_lists_and_paragraphs() {
+    assert_eq!(
+        clauses("## Out of scope\n1. Phishing\n2) Gas optimization\n   and code style\n+ Spam\n"),
+        ["Phishing", "Gas optimization and code style", "Spam"]
+    );
+    assert_eq!(
+        clauses("## Out of scope\nThe following are excluded:\n\nAttacks by a privileged\nrole.\n\n| Class |\n| --- |\n| Phishing |\n"),
+        ["Attacks by a privileged role.", "| Class |", "| Phishing |"]
+    );
+}

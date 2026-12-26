@@ -21,6 +21,7 @@ pub const MAX_WALK_ENTRIES: usize = 10_000;
 pub const PDFTOTEXT_TIMEOUT: Duration = Duration::from_secs(60);
 pub const PDFTOTEXT_MAX_OUTPUT: usize = 16 * 1024 * 1024;
 const PDFTOTEXT_MAX_STDERR: usize = 4096;
+const PROGRAM_SECTION_LEVEL: usize = 3;
 
 #[derive(Debug, Clone, Copy)]
 pub struct ImportOptions {
@@ -1070,6 +1071,7 @@ fn utf16_to_string(bytes: &[u8], decode: fn([u8; 2]) -> u16) -> String {
 struct Line {
     text: String,
     page: usize,
+    attached: bool,
 }
 
 fn lines_with_pages(text: &str) -> Vec<Line> {
@@ -1085,6 +1087,7 @@ fn lines_with_pages(text: &str) -> Vec<Line> {
                 out.push(Line {
                     text: piece.to_string(),
                     page,
+                    attached: false,
                 });
                 pushed = true;
             }
@@ -1093,6 +1096,7 @@ fn lines_with_pages(text: &str) -> Vec<Line> {
             out.push(Line {
                 text: String::new(),
                 page,
+                attached: false,
             });
         }
     }
@@ -1164,6 +1168,151 @@ fn sections(lines: &[Line], max_level: usize) -> Vec<Section> {
     out
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum HeadingRole {
+    Exclusion,
+    InScope,
+    KnownIssues,
+    Rewards,
+}
+
+fn heading_role(heading: &str) -> Option<HeadingRole> {
+    let low = heading.to_lowercase();
+    if is_exclusion_heading(heading) {
+        Some(HeadingRole::Exclusion)
+    } else if low.contains("in scope") || low.contains("in-scope") {
+        Some(HeadingRole::InScope)
+    } else if is_known_heading(heading) {
+        Some(HeadingRole::KnownIssues)
+    } else if ["reward", "payout", "bounty"]
+        .iter()
+        .any(|word| low.contains(word))
+    {
+        Some(HeadingRole::Rewards)
+    } else {
+        None
+    }
+}
+
+struct ProgramSection {
+    section: Section,
+    excluded: bool,
+}
+
+fn program_sections(lines: &[Line]) -> Vec<ProgramSection> {
+    let mut out: Vec<ProgramSection> = Vec::new();
+    let mut ancestors: Vec<(usize, String)> = Vec::new();
+    let mut current = ProgramSection {
+        section: Section {
+            heading: None,
+            page: lines.first().map_or(1, |l| l.page),
+            lines: Vec::new(),
+        },
+        excluded: false,
+    };
+    for line in lines {
+        let heading = heading_of(&line.text).filter(|_| !line.attached);
+        let Some((level, heading)) = heading else {
+            current.section.lines.push(line.clone());
+            continue;
+        };
+        ancestors.retain(|(above, _)| *above < level);
+        ancestors.push((level, heading.clone()));
+        let governing = ancestors
+            .iter()
+            .rev()
+            .find_map(|(above, h)| heading_role(h).map(|role| (role, *above, h.clone())));
+        let (exclusion, deep_role) = match governing {
+            Some((HeadingRole::Exclusion, _, h)) => (Some(h), None),
+            Some((_, above, h)) if above > PROGRAM_SECTION_LEVEL => (None, Some(h)),
+            _ => (None, None),
+        };
+        if level > PROGRAM_SECTION_LEVEL && exclusion.is_none() && !current.excluded {
+            current.section.lines.push(line.clone());
+            continue;
+        }
+        let excluded = exclusion.is_some();
+        let label = match exclusion {
+            Some(named) if named == heading => Some(named),
+            Some(named) => Some(format!("{named} > {heading}")),
+            None => deep_role.or_else(|| {
+                ancestors
+                    .iter()
+                    .rev()
+                    .find(|(above, _)| *above <= PROGRAM_SECTION_LEVEL)
+                    .map(|(_, h)| h.clone())
+            }),
+        };
+        out.push(current);
+        current = ProgramSection {
+            section: Section {
+                heading: label,
+                page: line.page,
+                lines: Vec::new(),
+            },
+            excluded,
+        };
+    }
+    out.push(current);
+    out
+}
+
+fn ordered_list_item(line: &str) -> Option<&str> {
+    let digits = line.chars().take_while(char::is_ascii_digit).count();
+    let rest = &line[digits..];
+    let rest = rest.strip_prefix('.').or_else(|| rest.strip_prefix(')'))?;
+    (1..=3)
+        .contains(&digits)
+        .then(|| rest.strip_prefix(' '))
+        .flatten()
+}
+
+fn exclusion_clauses(lines: &[Line]) -> Vec<Vec<Line>> {
+    let as_bullets: Vec<Line> = lines
+        .iter()
+        .map(|line| {
+            let t = line.text.trim();
+            let text = match t.strip_prefix("+ ").or_else(|| ordered_list_item(t)) {
+                Some(item) => format!("- {item}"),
+                None => line.text.clone(),
+            };
+            Line {
+                text,
+                ..line.clone()
+            }
+        })
+        .collect();
+    let listed = bullets(&as_bullets);
+    if listed.is_empty() {
+        return paragraphs(lines);
+    }
+    listed
+}
+
+fn paragraphs(lines: &[Line]) -> Vec<Vec<Line>> {
+    let mut out: Vec<Vec<Line>> = vec![Vec::new()];
+    for line in lines {
+        let shown = if line.attached {
+            line.text.trim_start_matches('#')
+        } else {
+            &line.text
+        };
+        let t = shown.trim();
+        let table_row = t.starts_with('|');
+        if t.is_empty() || table_row {
+            out.push(Vec::new());
+        }
+        if t.chars().any(char::is_alphanumeric) {
+            out.last_mut().expect("starts non-empty").push(Line {
+                text: t.to_string(),
+                ..line.clone()
+            });
+        }
+    }
+    out.retain(|p| p.last().is_some_and(|l| !l.text.ends_with(':')));
+    out
+}
+
 fn heading_of(line: &str) -> Option<(usize, String)> {
     let t = line.trim_start();
     let hashes = t.chars().take_while(|c| *c == '#').count();
@@ -1186,7 +1335,7 @@ fn bullets(lines: &[Line]) -> Vec<Vec<Line>> {
         let t = line.text.trim();
         let part = |text: &str| Line {
             text: text.to_string(),
-            page: line.page,
+            ..line.clone()
         };
         if t.is_empty() {
             open = false;
@@ -1421,6 +1570,7 @@ fn attach_forward_severity(lines: &[Line]) -> Vec<Line> {
                     rewards.push(Line {
                         text: strip_bullet_marker(line),
                         page,
+                        attached: true,
                     });
                 } else {
                     out.extend(labelled_reward(sev, &rewards));
@@ -1434,6 +1584,7 @@ fn attach_forward_severity(lines: &[Line]) -> Vec<Line> {
                         out.push(Line {
                             text: format!("###### {}", line.trim()),
                             page,
+                            attached: true,
                         });
                     }
                 }
@@ -1452,6 +1603,7 @@ fn labelled_reward(severity: &str, rewards: &[Line]) -> Option<Line> {
     rewards.first().map(|first| Line {
         text: format!("- {severity}: {}", join_lines(rewards, "; ")),
         page: first.page,
+        attached: true,
     })
 }
 
@@ -1540,11 +1692,13 @@ fn extract_program_page(text: &str, source_id: &str, title: &str) -> Vec<Item> {
     // reward bullet is left as written.
     let page_lines = lines_with_pages(text);
     let mut out = Vec::new();
-    for section in sections(&attach_forward_severity(&page_lines), 3) {
+    for ProgramSection { section, excluded } in
+        program_sections(&attach_forward_severity(&page_lines))
+    {
         let heading = section.heading.clone();
         let h = heading.as_deref().unwrap_or("");
-        if is_exclusion_heading(h) {
-            for b in bullets(&section.lines) {
+        if excluded {
+            for b in exclusion_clauses(&section.lines) {
                 let class = vocab::classify_clause(&join_lines(&b, " ")).map(str::to_string);
                 out.push(item_from_lines(
                     source_id,
