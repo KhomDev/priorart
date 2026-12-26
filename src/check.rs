@@ -57,7 +57,7 @@ pub fn build(
     }
     if profile.symbols.is_empty() {
         notes.push(
-            "the finding names no strong code identifiers (file paths, snake_case, camelCase, or backticked spans), so no prior item can be ranked; priorart only scores identifiers"
+            "the finding names no strong code symbol (snake_case, PascalCase, calls such as withdraw(, or backticked spans), so no prior item can be ranked; paths alone never rank one"
                 .to_string(),
         );
     } else if profile.symbols.len() < matching::MIN_SHARED_IDENTIFIERS {

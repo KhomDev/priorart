@@ -251,7 +251,7 @@ builds over the same folder are byte-identical, and
 
 ## PDFs
 
-An uncompressed PDF is scraped for text literals. If that finds fewer than 40
+An uncompressed PDF is scraped for text literals. If that finds 40 or fewer
 alphanumeric characters, `pdftotext -layout` is used when it is installed.
 Without it the source is **skipped with a warning and the build still exits 0**:
 
@@ -260,6 +260,11 @@ note: <path>: no extractable text (the uncompressed scrape found nothing and
 pdftotext is not installed). Convert it with pdftotext -layout and pass the .txt.
 - source skipped
 ```
+
+The built-in scrape sees neither page breaks nor compressed text, so every quote
+from a scraped PDF says `p.1` and part of the report may be missing. The build
+prints a note naming each such file. Save the output of `pdftotext -layout` as a
+`.txt` when you need page numbers.
 
 A scanned (image-only) PDF has no text at all and needs the same conversion; OCR
 is not attempted. On Windows without `pdftotext`, that warning is the expected

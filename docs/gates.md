@@ -47,7 +47,8 @@ printed. It returns no result when there is no payout block (`program.yaml has
 no payout block, so the payout gate did not run. Unknown is not payable.`), when
 the shape is `unknown` (`the reward table has not been transcribed, which is not
 the same as permissive`), when the floor has no `source_url` (`the floor is
-uncited and the gate reports no result`), or when the finding claims no severity.
+uncited and the gate reports no result`), when `floor_status` is `unstated` or
+`conflicting`, or when the finding claims no severity.
 None of those is "payable".
 
 **The unstated-floor rule.** A page that says nothing about a floor is
@@ -96,8 +97,13 @@ precondition that was not stated prints as `attacker: not stated` (or
 `oracle: none`); it is not asserted absent, only not found lexically.
 
 `scope_boundary` is the one class G2 does not trigger: a root cause outside the
-in-scope tree is G3's job, so the class is classified and shown but not matched
-as an exclusion.
+in-scope tree is G3's job. G3 compares the paths the finding cites with every
+out-of-scope clause, whatever its class, and quotes a clause that names one. That
+is a note, so it does not count for `--fail-on-excluded`.
+
+When the dossier holds no out-of-scope clause at all, the section says `not
+checked`. When some clauses have no class that is compared with preconditions, a
+`G2 exclusion` note says how many, so silence is never read as "not excluded".
 
 `--fail-on-excluded` turns any match into exit 1. A match is a prompt to read
 the clause, not a reject.

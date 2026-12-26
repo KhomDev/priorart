@@ -474,7 +474,7 @@ pub fn rules() -> String {
         ));
     }
     out.push_str(&format!(
-        "\nHow a prior item is ranked: >= {} shared symbol identifiers (function, error, contract,\n  qualified names, snake_case, camelCase, backticked spans) move it into the list. Paths are\n  evidence and tie-break only; symbols named by more than 20% of the items that share a\n  symbol with the finding are generic and never qualify. Word overlap is not scored\n  (measured Jaccard about 0.024). Top-k is specificity, then rarity, then identifier order\n  - never document order.\n",
+        "\nHow a prior item is ranked: >= {} shared symbol identifiers (function, error, contract,\n  qualified names, snake_case, PascalCase, calls, backticked spans) move it into the list. Paths are\n  evidence and tie-break only; symbols named by more than 20% of the items that share a\n  symbol with the finding are generic and never qualify. Word overlap is not scored\n  (measured Jaccard about 0.024). Top-k is specificity, then rarity, then identifier order\n  - never document order.\n",
         matching::MIN_SHARED_IDENTIFIERS
     ));
     out.push_str(&format!(
@@ -483,7 +483,7 @@ pub fn rules() -> String {
         vocab::clause_classes().len()
     ));
     out.push_str(
-        "\nWhat priorart does NOT do: it does not crawl, cache or refresh a page (`priorart fetch`\n  is the only command that opens a socket, and only for the HTTPS URLs you pass),\n  it does not decide duplicates, and it does not check whether the PoC proves the\n  claim - that is realism-gate.\n\nExit codes: 0 analysis produced; 2 usage, IO or parse error; 1 only with\n  --fail-on-excluded or --fail-on-unpayable.\n",
+        "\nWhat priorart does NOT do: it does not crawl, cache or refresh a page (`priorart fetch`\n  is the only command that opens a socket, and only for the HTTPS URLs you pass),\n  it does not decide duplicates, and it does not check whether the PoC proves the\n  claim - that is realism-gate.\n\nExit codes: 0 analysis produced; 2 usage, IO or parse error; 1 only with\n  --fail-on-excluded or --fail-on-unpayable, or from ledger validate on a bad ledger.\n",
     );
     sanitize(&out)
 }
