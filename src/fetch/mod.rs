@@ -100,6 +100,9 @@ fn run_capped(
     if urls.is_empty() {
         return Err("pass at least one HTTPS URL. priorart fetch does not crawl.".into());
     }
+    for url in urls {
+        url::validate_fetch_url(url)?;
+    }
     if !dir.exists() {
         fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
     }
@@ -118,8 +121,7 @@ fn run_capped(
                 "{url} is listed more than once. priorart fetch requests each URL once."
             ));
         }
-        url::validate_fetch_url(url)?;
-        let rel = path_for_url(&file, url, &planned);
+        let rel = unclaimed_path_for_url(dir, &file, url, &planned);
         check_page_path(&rel)?;
         let dest = dir.join(&rel);
         refuse_scope_md(&dest)?;
@@ -256,6 +258,23 @@ fn path_for_url(file: &FetchFile, url: &str, planned: &[(String, PathBuf, String
             return rel;
         }
         n += 1;
+    }
+}
+
+fn unclaimed_path_for_url(
+    dir: &Path,
+    file: &FetchFile,
+    url: &str,
+    planned: &[(String, PathBuf, String)],
+) -> String {
+    let mut taken = planned.to_vec();
+    loop {
+        let rel = path_for_url(file, url, &taken);
+        let saved_by_fetch = file.pages.iter().any(|p| p.path == rel);
+        if saved_by_fetch || !dir.join(&rel).exists() {
+            return rel;
+        }
+        taken.push((String::new(), PathBuf::new(), rel));
     }
 }
 
@@ -574,6 +593,34 @@ mod tests {
             "user edited\n"
         );
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_page_the_user_saved_is_never_overwritten() {
+        let dir = scratch("hand-saved");
+        fs::create_dir_all(dir.join("pages")).unwrap();
+        fs::write(dir.join("pages/001.html"), "saved by hand").unwrap();
+        let t = script(vec![("https://example.com/a", 200, vec![], b"fetched")]);
+        for force in [false, true] {
+            let _ = fs::remove_file(dir.join("fetch.json"));
+            let _ = fs::remove_file(dir.join("pages/002.html"));
+            let report = run(&dir, &["https://example.com/a".into()], force, &t).unwrap();
+            assert_eq!(report.pages[0].path, "pages/002.html", "force: {force}");
+            assert_eq!(
+                fs::read_to_string(dir.join("pages/001.html")).unwrap(),
+                "saved by hand"
+            );
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_refused_url_creates_no_folder() {
+        let dir = scratch("refused").join("new");
+        let t = script(vec![]);
+        assert!(run(&dir, &["http://example.com/a".into()], false, &t).is_err());
+        assert!(!dir.exists());
+        let _ = fs::remove_dir_all(dir.parent().unwrap());
     }
 
     #[test]
