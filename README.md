@@ -73,7 +73,7 @@ HAS THIS BEEN FOUND?  2 prior items to read (share >=2 symbol identifiers)
 
 IS IT EXCLUDED?       no clause class matches your preconditions (attacker: any user; oracle: none)
 
-CAN IT BE PAID?       tier shape: medium_and_above (pays critical/high/medium, floor medium); High is payable (cited: https://example.invalid/lend/rewards, section Rewards)
+CAN IT BE PAID?       tier shape: medium_and_above (pays critical/high/medium, floor medium); High is at or above the floor (cited: https://example.invalid/lend/rewards, section Rewards)
   "High: 10,000 USD"
   High is at or above the floor (Medium)
 

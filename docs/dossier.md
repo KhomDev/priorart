@@ -132,7 +132,7 @@ IS IT EXCLUDED?       1 clause class match your preconditions (attacker: role: o
      clause class: privileged_role   your precondition: the finding needs a privileged role (operator), and the clause excludes those
   -> a match is a prompt to read the clause, not a reject.
 
-CAN IT BE PAID?       tier shape: medium_and_above (pays critical/high/medium, floor medium); High is payable (cited: https://example.invalid/html/rewards, section Rewards)
+CAN IT BE PAID?       tier shape: medium_and_above (pays critical/high/medium, floor medium); High is at or above the floor (cited: https://example.invalid/html/rewards, section Rewards)
   "High: 10,000 USD"
   High is at or above the floor (Medium)
 

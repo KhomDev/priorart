@@ -29,7 +29,7 @@ A payable result, quoted from `priorart check examples/finding-demo.md` against
 `examples/dossier-demo`:
 
 ```text
-CAN IT BE PAID?       tier shape: medium_and_above (pays critical/high/medium, floor medium); High is payable (cited: https://example.invalid/lend/rewards, section Rewards)
+CAN IT BE PAID?       tier shape: medium_and_above (pays critical/high/medium, floor medium); High is at or above the floor (cited: https://example.invalid/lend/rewards, section Rewards)
   "High: 10,000 USD"
   High is at or above the floor (Medium)
 ```

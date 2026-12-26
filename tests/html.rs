@@ -96,10 +96,10 @@ fn html_program_page_builds_and_answers_all_three_gates() {
     ]);
     assert_eq!(check.code, 0, "HTML fixture check failed: {}", check.stderr);
     for expected in [
-        "High is payable",          // G1 read the rewards table
-        "privileged_role",          // G2 read the exclusion clause
-        "Vault (in src/Vault.sol)", // G3 read the assets list
-        "High: 10,000 USD",         // the claimed severity's row, quoted from the page
+        "High is at or above the floor", // G1 read the rewards table
+        "privileged_role",               // G2 read the exclusion clause
+        "Vault (in src/Vault.sol)",      // G3 read the assets list
+        "High: 10,000 USD",              // the claimed severity's row, quoted from the page
     ] {
         assert!(
             check.stdout.contains(expected),

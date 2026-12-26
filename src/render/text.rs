@@ -206,7 +206,7 @@ pub fn check(report: &CheckReport, dossier: &Dossier, finding_text: &str) -> Str
                 .map(|s| s.pays.join("/"))
                 .unwrap_or_default();
             format!(
-                "tier shape: {shape} (pays {pays}{}); {} is payable",
+                "tier shape: {shape} (pays {pays}{}); {} is at or above the floor",
                 paid.floor
                     .as_deref()
                     .map(|f| format!(", floor {f}"))

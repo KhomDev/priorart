@@ -350,7 +350,7 @@ proptest! {
     #[test]
     fn top_k_is_passed_exactly_when_in_range(k in any::<i64>()) {
         let (_, calls) = call("check", json!({ "finding": "f.md", "top_k": k }));
-        let valid = (1..=1000).contains(&k);
+        let valid = (1..=50).contains(&k);
         prop_assert_eq!(calls.len(), usize::from(valid));
         if valid {
             prop_assert!(calls[0].windows(2).any(|w| w[0] == "--top-k" && w[1] == k.to_string()));
