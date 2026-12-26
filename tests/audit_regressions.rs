@@ -222,3 +222,22 @@ fn a_front_running_finding_is_shown_the_front_running_clause() {
     );
     assert_eq!(report["exclusions"][0]["clause_class"], "front_run_only");
 }
+
+#[test]
+fn a_scope_entry_with_markup_or_a_description_still_names_its_path() {
+    let tmp = TempDir::new("scope-entry");
+    tmp.write(
+        "program/scope.md",
+        "## In scope\n- `src/Vault.sol` - the main vault\n- `lib/`\n- src/core (all files)\n",
+    );
+    let (_, report) = check(
+        &tmp,
+        "# Bug\n\nSee src/Vault.sol, lib/Math.sol, src/core/Bank.sol and src/other/Skim.sol.\n",
+    );
+    let g3 = note(&report, "G3 scope:").join("\n");
+    assert!(
+        g3.contains("scoped code: src/Vault.sol, lib/Math.sol, src/core/Bank.sol"),
+        "{g3}"
+    );
+    assert!(g3.contains("it also cites src/other/Skim.sol -"), "{g3}");
+}

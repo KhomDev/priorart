@@ -261,6 +261,30 @@ impl ScopeEvidence {
     }
 }
 
+fn named_targets(entry: &str) -> Vec<String> {
+    entry
+        .split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | '(' | ')' | '[' | ']'))
+        .map(|token| {
+            token
+                .trim_matches(|c: char| matches!(c, '\u{60}' | '"' | '\'' | ':' | '|'))
+                .trim_end_matches('.')
+                .replace('\\', "/")
+        })
+        .filter(|token| !token.contains("://"))
+        .filter(|token| {
+            token.contains('/') && token.len() > 1 || !matching::extract_paths(token).is_empty()
+        })
+        .collect()
+}
+
+fn names_path(entry: &str, path: &str) -> bool {
+    in_scope(path, entry)
+        || named_targets(entry).iter().any(|target| {
+            in_scope(path, target)
+                || (target.contains('/') && in_scope(path, &format!("{target}/")))
+        })
+}
+
 pub fn scope(dossier: &Dossier, finding_text: &str) -> ScopeEvidence {
     let scope_entries: Vec<&str> = dossier
         .items
@@ -275,7 +299,7 @@ pub fn scope(dossier: &Dossier, finding_text: &str) -> ScopeEvidence {
     };
     for p in &paths {
         let bare = p.split(':').next().unwrap_or(p);
-        if scope_entries.iter().any(|s| in_scope(bare, s)) {
+        if scope_entries.iter().any(|s| names_path(s, bare)) {
             ev.inside.push(p.clone());
         } else {
             ev.outside.push(p.clone());
