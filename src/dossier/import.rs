@@ -114,11 +114,7 @@ pub fn read_program_dir_with(
     // The dossier's item order and ids follow it, so two builds on the same
     // folder are byte-identical.
     let mut found: Vec<(PathBuf, &str)> = Vec::new();
-    if let Some(path) = find_one(
-        dir,
-        &["scope.md", "scope.html", "scope.htm", "scope.txt"],
-        &mut notes,
-    )? {
+    if let Some(path) = find_one(dir, &PROGRAM_PAGE_NAMES, &mut notes)? {
         found.push((path, "program-page"));
     }
     // Pages saved by `priorart fetch` (or by hand) live in pages/ and are read
@@ -127,16 +123,7 @@ pub fn read_program_dir_with(
     for path in collect_saved_pages(dir, &mut notes)? {
         found.push((path, "program-page"));
     }
-    if let Some(path) = find_one(
-        dir,
-        &[
-            "known-issues.md",
-            "known-issues.yaml",
-            "known-issues.yml",
-            "known-issues.txt",
-        ],
-        &mut notes,
-    )? {
+    if let Some(path) = find_one(dir, &KNOWN_ISSUES_NAMES, &mut notes)? {
         found.push((path, "known-issues"));
     }
     let audits_dir = dir.join("audits");
@@ -158,6 +145,11 @@ pub fn read_program_dir_with(
                     "{rel} is {kind}; priorart reads regular files only and skipped it"
                 ));
             }
+            walk.unread.sort();
+            for path in &walk.unread {
+                let rel = path.strip_prefix(dir).unwrap_or(path).to_string_lossy();
+                notes.push(unread_note(&rel.replace('\\', "/")));
+            }
             let mut files = walk.docs;
             // A README in audits/ is scaffolding, not a prior audit.
             files.retain(|p| {
@@ -171,8 +163,10 @@ pub fn read_program_dir_with(
             "audits is {}; priorart reads a regular directory and skipped it",
             file_kind(&meta.file_type())
         )),
-        Err(_) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(format!("cannot read {}: {e}", audits_dir.display())),
     }
+    note_misnamed_inputs(dir, &mut notes)?;
 
     if found.is_empty() {
         let skipped = if notes.is_empty() {
@@ -218,6 +212,12 @@ pub fn read_program_dir_with(
             "known-issues" => extract_known_issues(&text, &source_id, &input.title, input.is_yaml),
             _ => extract_audit(&text, &source_id, &input.title),
         };
+        if extracted.is_empty() && !input.empty_html {
+            notes.push(format!(
+                "{} gave no item: nothing in it can be ranked or quoted",
+                input.rel_path
+            ));
+        }
         // A reward-table quote is taken from the page itself when the payout
         // block names no quote, so the citation is always the page.
         if let Some(payout) = program_payout.as_mut() {
@@ -410,7 +410,8 @@ fn find_one(
                 display_name(&path),
                 file_kind(&meta.file_type())
             )),
-            Err(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(format!("cannot read {}: {e}", path.display())),
         }
     }
     match found.len() {
@@ -418,7 +419,7 @@ fn find_one(
         1 => Ok(Some(found[0].clone())),
         _ => {
             notes.push(format!(
-                "several program-page files match ({}); using {}",
+                "several files match ({}); using {}",
                 found
                     .iter()
                     .map(|p| display_name(p))
@@ -431,11 +432,60 @@ fn find_one(
     }
 }
 
+const DOCUMENT_EXTENSIONS: [&str; 18] = [
+    "md", "markdown", "txt", "pdf", "html", "htm", "xhtml", "mht", "mhtml", "yaml", "yml", "doc",
+    "docx", "odt", "rtf", "rst", "adoc", "epub",
+];
+const PROGRAM_PAGE_NAMES: [&str; 4] = ["scope.md", "scope.html", "scope.htm", "scope.txt"];
+const KNOWN_ISSUES_NAMES: [&str; 4] = [
+    "known-issues.md",
+    "known-issues.yaml",
+    "known-issues.yml",
+    "known-issues.txt",
+];
+
+fn has_document_extension(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| DOCUMENT_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
+}
+
+fn unread_note(rel: &str) -> String {
+    format!(
+        "{rel} was not read: priorart does not read this file type here. Save it as .md or .txt"
+    )
+}
+
+fn note_misnamed_inputs(dir: &Path, notes: &mut Vec<String>) -> Result<(), String> {
+    let mut unread = Vec::new();
+    for entry in fs::read_dir(dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))? {
+        let entry = entry.map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
+        let path = entry.path();
+        let name = display_name(&path);
+        let stem = path
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        let read = PROGRAM_PAGE_NAMES
+            .iter()
+            .chain(&KNOWN_ISSUES_NAMES)
+            .any(|known| known.eq_ignore_ascii_case(&name) && dir.join(known).is_file());
+        let meant_as_input = ["scope", "known-issues", "known_issues"].contains(&stem.as_str());
+        if meant_as_input && !read && path.is_file() && has_document_extension(&path) {
+            unread.push(unread_note(&name));
+        }
+    }
+    unread.sort();
+    notes.append(&mut unread);
+    Ok(())
+}
+
 fn collect_saved_pages(dir: &Path, notes: &mut Vec<String>) -> Result<Vec<PathBuf>, String> {
     let pages = dir.join("pages");
     let meta = match fs::symlink_metadata(&pages) {
         Ok(meta) => meta,
-        Err(_) => return Ok(Vec::new()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("cannot read {}: {e}", pages.display())),
     };
     if !meta.file_type().is_dir() {
         notes.push(format!(
@@ -445,16 +495,17 @@ fn collect_saved_pages(dir: &Path, notes: &mut Vec<String>) -> Result<Vec<PathBu
         return Ok(Vec::new());
     }
     let mut found = Vec::new();
+    let mut unread = Vec::new();
     let rd = fs::read_dir(&pages).map_err(|e| format!("cannot read {}: {e}", pages.display()))?;
-    for entry in rd.flatten() {
+    for entry in rd {
+        let entry = entry.map_err(|e| format!("cannot read {}: {e}", pages.display()))?;
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().to_string();
         if name.starts_with('.') {
             continue;
         }
-        let Ok(meta) = fs::symlink_metadata(&path) else {
-            continue;
-        };
+        let meta = fs::symlink_metadata(&path)
+            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
         if meta.file_type().is_symlink() {
             notes.push(format!(
                 "{} is a symlink; priorart reads regular files only and skipped it",
@@ -474,8 +525,12 @@ fn collect_saved_pages(dir: &Path, notes: &mut Vec<String>) -> Result<Vec<PathBu
             Some("html" | "htm" | "md" | "markdown" | "txt")
         ) {
             found.push(path);
+        } else if has_document_extension(&path) {
+            unread.push(unread_note(&format!("pages/{name}")));
         }
     }
+    unread.sort();
+    notes.append(&mut unread);
     found.sort();
     Ok(found)
 }
@@ -490,6 +545,7 @@ fn display_name(path: &Path) -> String {
 struct Walk {
     docs: Vec<PathBuf>,
     skipped: Vec<(PathBuf, &'static str)>,
+    unread: Vec<PathBuf>,
     entries: usize,
 }
 
@@ -524,7 +580,8 @@ fn collect_at_depth(
         ));
     }
     let rd = fs::read_dir(dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
-    for entry in rd.flatten() {
+    for entry in rd {
+        let entry = entry.map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
         walk.entries += 1;
         if walk.entries > limits.entries {
             return Err(format!(
@@ -534,9 +591,8 @@ fn collect_at_depth(
         }
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().to_string();
-        let Ok(meta) = fs::symlink_metadata(&path) else {
-            continue;
-        };
+        let meta = fs::symlink_metadata(&path)
+            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
         let ft = meta.file_type();
         if ft.is_symlink() {
             // Every symlink under audits/ is named, file or directory, hidden
@@ -558,6 +614,8 @@ fn collect_at_depth(
             } else {
                 walk.skipped.push((path, file_kind(&ft)));
             }
+        } else if ft.is_file() && has_document_extension(&path) {
+            walk.unread.push(path);
         }
     }
     Ok(())

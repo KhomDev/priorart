@@ -310,3 +310,26 @@ fn an_unstated_or_conflicting_floor_gives_no_payout_result() {
         assert!(text.contains(status), "{text}");
     }
 }
+
+#[test]
+fn an_input_that_was_not_read_is_named() {
+    let tmp = TempDir::new("unread");
+    tmp.write("program/scope.md", "## Out of scope\n- Phishing\n");
+    tmp.write("program/known-issues.html", "<li>known</li>");
+    tmp.write("program/audits/report.html", "<h2>H-01 Drain</h2>");
+    tmp.write("program/audits/deep/report.docx", "x");
+    tmp.write("program/audits/empty.md", "# Audit\n");
+    tmp.write("program/audits/logo.png", "x");
+    tmp.write("program/pages/rewards.pdf", "x");
+    let (_, output) = build_dossier(&tmp);
+    for unread in [
+        "known-issues.html was not read",
+        "audits/report.html was not read",
+        "audits/deep/report.docx was not read",
+        "pages/rewards.pdf was not read",
+        "audits/empty.md gave no item",
+    ] {
+        assert!(output.contains(unread), "{unread}: {output}");
+    }
+    assert!(!output.contains("logo.png"), "{output}");
+}
