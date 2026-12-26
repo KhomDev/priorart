@@ -644,6 +644,7 @@ fn check_file_size(path: &Path, len: u64, max: u64) -> Result<(), String> {
 pub(crate) fn mib(bytes: u64) -> String {
     format!("{:.1} MiB", bytes as f64 / (1024.0 * 1024.0))
 }
+
 fn is_doc(path: &Path) -> bool {
     matches!(
         path.extension()
@@ -1016,7 +1017,8 @@ pub fn scrape_pdf_literals(bytes: &[u8]) -> String {
                 let decoded = decode_pdf_string(&buf);
                 let trimmed = decoded.trim();
                 if !trimmed.is_empty() {
-                    out.push_str(trimmed);
+                    // A literal's own form feed is not a page break of the PDF.
+                    out.push_str(&trimmed.replace('\u{0c}', " "));
                     out.push('\n');
                 }
             }
@@ -1064,6 +1066,7 @@ fn utf16_to_string(bytes: &[u8], decode: fn([u8; 2]) -> u16) -> String {
 
 // ------------------------------------------------------------ extraction
 
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct Line {
     text: String,
     page: usize,
@@ -1073,20 +1076,61 @@ fn lines_with_pages(text: &str) -> Vec<Line> {
     let mut page = 1usize;
     let mut out = Vec::new();
     for raw in text.split('\n') {
-        let mut line = raw.to_string();
-        while let Some(at) = line.find('\u{0c}') {
-            line.replace_range(at..at + 1, "");
-            page += 1;
+        let mut pushed = false;
+        for (n, piece) in raw.split('\u{0c}').enumerate() {
+            if n > 0 {
+                page += 1;
+            }
+            if !piece.is_empty() {
+                out.push(Line {
+                    text: piece.to_string(),
+                    page,
+                });
+                pushed = true;
+            }
         }
-        out.push(Line { text: line, page });
+        if !pushed {
+            out.push(Line {
+                text: String::new(),
+                page,
+            });
+        }
     }
     out
+}
+
+fn join_lines(lines: &[Line], separator: &str) -> String {
+    lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(separator)
+}
+
+fn page_of_quote(lines: &[Line], quote: &str) -> Option<usize> {
+    let mut flat = String::new();
+    let mut page_from_offset: Vec<(usize, usize)> = Vec::new();
+    for line in lines {
+        for word in line.text.split_whitespace() {
+            if !flat.is_empty() {
+                flat.push(' ');
+            }
+            page_from_offset.push((flat.len(), line.page));
+            flat.push_str(word);
+        }
+    }
+    let at = flat.find(quote.trim_matches('\u{2026}').trim())?;
+    page_from_offset
+        .iter()
+        .rev()
+        .find(|(start, _)| *start <= at)
+        .map(|(_, page)| *page)
 }
 
 struct Section {
     heading: Option<String>,
     page: usize,
-    lines: Vec<String>,
+    lines: Vec<Line>,
 }
 
 fn sections(lines: &[Line], max_level: usize) -> Vec<Section> {
@@ -1112,7 +1156,7 @@ fn sections(lines: &[Line], max_level: usize) -> Vec<Section> {
                 continue;
             }
         }
-        current.lines.push(line.text.clone());
+        current.lines.push(line.clone());
     }
     if current.heading.is_some() || !current.lines.is_empty() {
         out.push(current);
@@ -1133,13 +1177,17 @@ fn heading_of(line: &str) -> Option<(usize, String)> {
     Some((hashes, rest.to_string()))
 }
 
-fn bullets(lines: &[String]) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
+fn bullets(lines: &[Line]) -> Vec<Vec<Line>> {
+    let mut out: Vec<Vec<Line>> = Vec::new();
     // A blank line closes the open bullet. An indented wrap has no blank line
     // between it and the bullet, so it still joins.
     let mut open = false;
     for line in lines {
-        let t = line.trim();
+        let t = line.text.trim();
+        let part = |text: &str| Line {
+            text: text.to_string(),
+            page: line.page,
+        };
         if t.is_empty() {
             open = false;
             continue;
@@ -1151,15 +1199,13 @@ fn bullets(lines: &[String]) -> Vec<String> {
         if let Some(item) = item {
             let item = item.trim();
             if !item.is_empty() {
-                out.push(item.to_string());
+                out.push(vec![part(item)]);
                 open = true;
             }
         } else if open && !t.starts_with('#') {
             // A wrapped bullet's continuation line belongs to the bullet
             // above it; before this fix each line became an item of its own.
-            let last = out.last_mut().expect("non-empty");
-            last.push(' ');
-            last.push_str(t);
+            out.last_mut().expect("non-empty").push(part(t));
         }
     }
     out
@@ -1197,6 +1243,26 @@ fn item(
         clause_class,
         text: text.trim().to_string(),
     }
+}
+
+fn item_from_lines(
+    source_id: &str,
+    kind: &str,
+    title: Option<String>,
+    section: Option<String>,
+    section_page: usize,
+    (lines, separator): (&[Line], &str),
+    clause_class: Option<String>,
+) -> Item {
+    let text = join_lines(lines, separator);
+    // `check` prints an exclusion clause whole and any other item by its quote.
+    let cited = if kind == "scope-clause" {
+        lines.first().map(|l| l.page)
+    } else {
+        page_of_quote(lines, &evidence_quote(&text))
+    };
+    let page = cited.unwrap_or(section_page);
+    item(source_id, kind, title, section, page, &text, clause_class)
 }
 
 fn is_reward_heading(h: &str) -> bool {
@@ -1338,46 +1404,55 @@ fn is_reward_amount_line(line: &str) -> bool {
         || t.contains("up to")
 }
 
-fn attach_forward_severity(text: &str) -> String {
-    let lines: Vec<&str> = text.split('\n').collect();
-    let mut out: Vec<String> = Vec::new();
+fn attach_forward_severity(lines: &[Line]) -> Vec<Line> {
+    let mut out: Vec<Line> = Vec::new();
     let mut i = 0usize;
     while i < lines.len() {
-        if let Some(sev) = severity_only(lines[i]) {
+        if let Some(sev) = severity_only(&lines[i].text) {
             i += 1;
-            let mut rewards: Vec<String> = Vec::new();
+            let mut rewards: Vec<Line> = Vec::new();
             while i < lines.len()
-                && severity_only(lines[i]).is_none()
-                && !is_markdown_section(lines[i])
+                && severity_only(&lines[i].text).is_none()
+                && !is_markdown_section(&lines[i].text)
             {
-                let line = lines[i];
+                let page = lines[i].page;
+                let line = lines[i].text.as_str();
                 if is_reward_amount_line(line) {
-                    rewards.push(strip_bullet_marker(line));
+                    rewards.push(Line {
+                        text: strip_bullet_marker(line),
+                        page,
+                    });
                 } else {
-                    if !rewards.is_empty() {
-                        out.push(format!("- {sev}: {}", rewards.join("; ")));
-                        rewards.clear();
-                    }
+                    out.extend(labelled_reward(sev, &rewards));
+                    rewards.clear();
                     if line.trim().is_empty()
                         || is_bullet_line(line)
                         || line.trim_start().starts_with('#')
                     {
-                        out.push(line.to_string());
+                        out.push(lines[i].clone());
                     } else {
-                        out.push(format!("###### {}", line.trim()));
+                        out.push(Line {
+                            text: format!("###### {}", line.trim()),
+                            page,
+                        });
                     }
                 }
                 i += 1;
             }
-            if !rewards.is_empty() {
-                out.push(format!("- {sev}: {}", rewards.join("; ")));
-            }
+            out.extend(labelled_reward(sev, &rewards));
             continue;
         }
-        out.push(lines[i].to_string());
+        out.push(lines[i].clone());
         i += 1;
     }
-    out.join("\n")
+    out
+}
+
+fn labelled_reward(severity: &str, rewards: &[Line]) -> Option<Line> {
+    rewards.first().map(|first| Line {
+        text: format!("- {severity}: {}", join_lines(rewards, "; ")),
+        page: first.page,
+    })
 }
 
 fn has_severity_label(text: &str) -> bool {
@@ -1463,42 +1538,43 @@ fn extract_program_page(text: &str, source_id: &str, title: &str) -> Vec<Item> {
     // A severity word in its own block labels the reward lines that follow it,
     // not the line before it. Markdown that already puts the severity on the
     // reward bullet is left as written.
-    let text = attach_forward_severity(text);
+    let page_lines = lines_with_pages(text);
     let mut out = Vec::new();
-    for section in sections(&lines_with_pages(&text), 3) {
+    for section in sections(&attach_forward_severity(&page_lines), 3) {
         let heading = section.heading.clone();
         let h = heading.as_deref().unwrap_or("");
         if is_exclusion_heading(h) {
             for b in bullets(&section.lines) {
-                let class = vocab::classify_clause(&b).map(str::to_string);
-                out.push(item(
+                let class = vocab::classify_clause(&join_lines(&b, " ")).map(str::to_string);
+                out.push(item_from_lines(
                     source_id,
                     "scope-clause",
                     Some(title.to_string()),
                     heading.clone(),
                     section.page,
-                    &b,
+                    (&b, " "),
                     class,
                 ));
             }
         } else if is_reward_heading(h) || is_scope_heading(h) || is_known_heading(h) {
             for b in bullets(&section.lines) {
-                let kind = program_bullet_kind(h, &b);
+                let text = join_lines(&b, " ");
+                let kind = program_bullet_kind(h, &text);
                 let Some(kind) = kind else {
                     continue;
                 };
                 let class = if kind == "scope-clause" {
-                    vocab::classify_clause(&b).map(str::to_string)
+                    vocab::classify_clause(&text).map(str::to_string)
                 } else {
                     None
                 };
-                out.push(item(
+                out.push(item_from_lines(
                     source_id,
                     kind,
                     Some(title.to_string()),
                     heading.clone(),
                     section.page,
-                    &b,
+                    (&b, " "),
                     class,
                 ));
             }
@@ -1507,18 +1583,18 @@ fn extract_program_page(text: &str, source_id: &str, title: &str) -> Vec<Item> {
     if out.is_empty() {
         // A page with no bullets is still evidence: index its sections so a
         // finding can match its text.
-        for section in sections(&lines_with_pages(&text), 2) {
-            let body = section.lines.join("\n");
+        for section in sections(&page_lines, 2) {
+            let body = join_lines(&section.lines, "\n");
             if body.trim().chars().count() < 40 {
                 continue;
             }
-            out.push(item(
+            out.push(item_from_lines(
                 source_id,
                 "page-section",
                 Some(title.to_string()),
                 section.heading.clone(),
                 section.page,
-                &body,
+                (&section.lines, "\n"),
                 None,
             ));
         }
@@ -1535,31 +1611,31 @@ fn extract_known_issues(text: &str, source_id: &str, title: &str, is_yaml: bool)
     let lines = lines_with_pages(text);
     let mut out = Vec::new();
     for section in sections(&lines, 3) {
-        let body = section.lines.join("\n");
+        let body = join_lines(&section.lines, "\n");
         let heading = section.heading.clone();
         let kind = "known-issue";
         let bullets_here = bullets(&section.lines);
         if bullets_here.is_empty() {
             if body.trim().chars().count() >= 20 {
-                out.push(item(
+                out.push(item_from_lines(
                     source_id,
                     kind,
                     Some(title.to_string()),
                     heading,
                     section.page,
-                    &body,
+                    (&section.lines, "\n"),
                     None,
                 ));
             }
         } else {
             for b in bullets_here {
-                out.push(item(
+                out.push(item_from_lines(
                     source_id,
                     kind,
                     Some(title.to_string()),
                     heading.clone(),
                     section.page,
-                    &b,
+                    (&b, " "),
                     None,
                 ));
             }
@@ -1630,13 +1706,13 @@ fn extract_audit(text: &str, source_id: &str, title: &str) -> Vec<Item> {
             if body.chars().count() < 20 {
                 return Vec::new();
             }
-            return vec![item(
+            return vec![item_from_lines(
                 source_id,
                 "audit-section",
                 Some(title.to_string()),
                 None,
                 1,
-                body,
+                (&lines, "\n"),
                 None,
             )];
         }
@@ -1646,7 +1722,7 @@ fn extract_audit(text: &str, source_id: &str, title: &str) -> Vec<Item> {
     };
     let mut out = Vec::new();
     for section in chosen {
-        let body = section.lines.join("\n");
+        let body = join_lines(&section.lines, "\n");
         let heading = section.heading.clone();
         let kind = if heading.as_deref().is_some_and(is_issue_heading) {
             "audit-finding"
@@ -1656,13 +1732,13 @@ fn extract_audit(text: &str, source_id: &str, title: &str) -> Vec<Item> {
         if body.trim().chars().count() < 20 {
             continue;
         }
-        out.push(item(
+        out.push(item_from_lines(
             source_id,
             kind,
             Some(title.to_string()),
             heading,
             section.page,
-            &body,
+            (&section.lines, "\n"),
             None,
         ));
     }
@@ -1676,6 +1752,20 @@ pub fn excerpt(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn bullets(lines: &[String]) -> Vec<String> {
+        super::bullets(&lines_with_pages(&lines.join("\n")))
+            .iter()
+            .map(|b| join_lines(b, " "))
+            .collect()
+    }
+
+    fn attach_forward_severity(page: &str) -> String {
+        join_lines(
+            &super::attach_forward_severity(&lines_with_pages(page)),
+            "\n",
+        )
+    }
 
     #[test]
     fn slug_is_stable_and_rejects_empty_input() {
@@ -2427,7 +2517,7 @@ mod tests {
         let found = sections(&lines_with_pages("### Deep\nbody"), 2);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].heading, None);
-        assert_eq!(found[0].lines, ["### Deep", "body"]);
+        assert_eq!(join_lines(&found[0].lines, "\n"), "### Deep\nbody");
     }
 
     #[test]
