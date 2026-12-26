@@ -348,3 +348,34 @@ fn a_scraped_pdf_says_its_page_numbers_are_not_real() {
         "{output}"
     );
 }
+
+fn utf16_le_with_mark(text: &str) -> Vec<u8> {
+    let mut bytes = vec![0xFF, 0xFE];
+    bytes.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+    bytes
+}
+
+#[test]
+fn a_utf16_file_from_a_windows_redirect_is_read() {
+    let tmp = TempDir::new("utf16");
+    tmp.write_bytes(
+        "program/scope.md",
+        &utf16_le_with_mark(
+            "## Out of scope\r\n- Attacks requiring access to privileged addresses\r\n",
+        ),
+    );
+    build_dossier(&tmp);
+    let finding = tmp.write_bytes(
+        "finding.md",
+        &utf16_le_with_mark("# Bug\r\n\r\nThe admin can drain it.\r\n"),
+    );
+    let checked = run(&[
+        "check",
+        finding.to_str().unwrap(),
+        "--dossier",
+        tmp.join("out.dossier").to_str().unwrap(),
+        "--json",
+    ]);
+    let report: Value = serde_json::from_str(&checked.stdout).expect(&checked.stderr);
+    assert_eq!(report["exclusions"][0]["clause_class"], "privileged_role");
+}

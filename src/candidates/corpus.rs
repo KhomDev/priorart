@@ -233,7 +233,7 @@ fn read_item_text(path: &Path) -> Result<(String, String), String> {
             MAX_ITEM_BYTES / (1024 * 1024)
         ));
     }
-    let text = import::strip_bom(&String::from_utf8_lossy(&bytes)).replace("\r\n", "\n");
+    let text = import::decode_text(&bytes).replace("\r\n", "\n");
     Ok((text, sha256::hex(&bytes)))
 }
 

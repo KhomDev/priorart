@@ -137,7 +137,7 @@ pub fn read_finding(path: &Path) -> Result<(String, String), String> {
         )
     })?;
     check_finding_size(path, bytes.len() as u64)?;
-    let text = import::strip_bom(&String::from_utf8_lossy(&bytes)).replace("\r\n", "\n");
+    let text = import::decode_text(&bytes).replace("\r\n", "\n");
     Ok((text, crate::dossier::sha256::hex(&bytes)))
 }
 

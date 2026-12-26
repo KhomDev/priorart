@@ -770,8 +770,7 @@ impl Input {
                 Err(e) => warning = Some(e),
             }
         } else {
-            let raw = String::from_utf8_lossy(&bytes).to_string();
-            let raw = strip_bom(&raw);
+            let raw = decode_text(&bytes);
             let t = if html::is_html_path(path) {
                 // A saved page is converted conservatively: headings, bullets,
                 // tables and hrefs survive; markup and scripts do not. The
@@ -821,7 +820,15 @@ fn is_pdf(path: &Path) -> bool {
 
 fn read_regular_text(path: &Path) -> Result<String, String> {
     let bytes = read_regular_file(path)?;
-    Ok(strip_bom(&String::from_utf8_lossy(&bytes)).replace("\r\n", "\n"))
+    Ok(decode_text(&bytes).replace("\r\n", "\n"))
+}
+
+pub fn decode_text(bytes: &[u8]) -> String {
+    let has_utf16_mark = bytes.starts_with(&[0xFE, 0xFF]) || bytes.starts_with(&[0xFF, 0xFE]);
+    if has_utf16_mark {
+        return decode_pdf_string(bytes);
+    }
+    strip_bom(&String::from_utf8_lossy(bytes))
 }
 
 pub fn strip_bom(s: &str) -> String {
