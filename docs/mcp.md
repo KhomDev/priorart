@@ -100,7 +100,7 @@ audit can contain text that addresses an agent.
 - `repo_id`: `owner/name`, letters, digits, `.`, `_`, `-`, neither part
   starting with `-`.
 - `commit`: 7 to 64 hex characters.
-- `top_k`: integer 1 to 1000.
+- `top_k`: integer 1 to 50 for `check`, 1 to 1000 for `candidates`.
 - `id` and `exclude` entries: 1 to 256 bytes, not starting with `-`, no
   control characters.
 - Lists (`repo`, `index`, `exclude`, `files`, `ledgers`): at most 64 entries.
