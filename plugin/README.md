@@ -55,4 +55,4 @@ servers at session start, and `priorart-mcp` exists only after
 | `/priorart:upgrade` | plugin or CLI upgrade |
 
 Ranker and alarm figures priorart prints are DEV-ONLY (measured on data that
-was already opened; no held-out figure yet). MIT licensed.
+was already opened; no held-out figure yet). Licensed MITNC-1.1 (MIT + No Capture).
