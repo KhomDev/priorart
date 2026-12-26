@@ -228,7 +228,8 @@ never has to tell "absent" from "null".
   forward slashes; `title` is the file name.
 - `sources[].sha256` is the SHA-256 of the file's **bytes** (implemented in-tree,
   checked against the NIST vectors). `pages` is 1 + the number of form feeds,
-  which is what `pdftotext -layout` writes between pages.
+  which `pdftotext -layout` writes after every page, so its reports show one page
+  too many.
 - `items[].kind` is one of `audit-finding`, `audit-section`, `known-issue`,
   `scope-clause`, `scope-path`, `payout-tier`, `impact`, `page-section`.
   `impact` is a severity-tagged in-scope impact that is not a payout tier.
