@@ -87,6 +87,11 @@ enum Command {
         #[arg(help = "How many ranked prior items to show")]
         #[arg(long, value_name = "N", default_value_t = DEFAULT_TOP_K)]
         top_k: usize,
+        #[arg(
+            help = "Minimum total shared identifiers (symbols + paths) to report a prior item (default: 2, or PRIORART_CHECK_MIN_SHARED)"
+        )]
+        #[arg(long, value_name = "N")]
+        min_shared: Option<usize>,
         #[arg(help = "Print priorart.check/v1 JSON instead of text")]
         #[arg(long)]
         json: bool,
@@ -361,6 +366,7 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
             finding,
             dossier,
             top_k,
+            min_shared,
             json,
             fail_on_excluded,
             fail_on_unpayable,
@@ -368,6 +374,7 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
             &finding,
             dossier.as_deref(),
             top_k,
+            min_shared,
             json,
             fail_on_excluded,
             fail_on_unpayable,
@@ -838,10 +845,38 @@ fn build_candidate_index(
     }
 }
 
+fn resolve_min_shared(cli_value: Option<usize>) -> Result<usize, String> {
+    let min = crate::matching::MIN_SHARED_IDENTIFIERS;
+    if let Some(n) = cli_value {
+        if n < min {
+            return Err(format!("--min-shared must be at least {min}, got {n}"));
+        }
+        return Ok(n);
+    }
+    let Some(raw) = std::env::var_os("PRIORART_CHECK_MIN_SHARED") else {
+        return Ok(min);
+    };
+    let text = raw.to_string_lossy();
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Ok(min);
+    }
+    let parsed: usize = trimmed.parse().map_err(|_| {
+        format!("PRIORART_CHECK_MIN_SHARED must be an integer >= {min}, not `{trimmed}`")
+    })?;
+    if parsed < min {
+        return Err(format!(
+            "PRIORART_CHECK_MIN_SHARED must be at least {min}, got {parsed}"
+        ));
+    }
+    Ok(parsed)
+}
+
 fn run_check(
     finding: &Path,
     dossier_path: Option<&Path>,
     top_k: usize,
+    min_shared: Option<usize>,
     as_json: bool,
     fail_on_excluded: bool,
     fail_on_unpayable: bool,
@@ -851,6 +886,7 @@ fn run_check(
             "--top-k must be between 1 and {MAX_TOP_K}, got {top_k}"
         ));
     }
+    let min_shared = resolve_min_shared(min_shared)?;
     let (finding_text, finding_sha) = check::read_finding(finding)?;
     let resolved: PathBuf = match dossier_path {
         Some(p) => {
@@ -882,13 +918,14 @@ fn run_check(
         },
     };
     let dossier: Dossier = load::load(&resolved)?;
-    let report = check::build(
+    let report = check::build_with_min_shared(
         finding,
         &finding_text,
         &finding_sha,
         &resolved,
         &dossier,
         top_k,
+        min_shared,
     );
     if as_json {
         print!("{}", json::pretty(&report)?);
@@ -987,6 +1024,7 @@ mod tests {
             Path::new("does-not-exist.md"),
             Some(Path::new("does-not-exist.dossier")),
             0,
+            None,
             false,
             false,
             false
@@ -996,6 +1034,7 @@ mod tests {
             Path::new("does-not-exist.md"),
             Some(Path::new("does-not-exist.dossier")),
             MAX_TOP_K + 1,
+            None,
             false,
             false,
             false
