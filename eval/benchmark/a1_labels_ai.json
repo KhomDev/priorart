@@ -1,0 +1,4289 @@
+{
+  "version": 1,
+  "schema": "priorart.a1_labels_ai/v1",
+  "rubric": "eval/benchmark/A1_RUBRIC.md",
+  "reader": "ai",
+  "disclosure": "Single-reader AI labels only. Not independent, not human, not two-reader. In-sample six corpora only; no precision claim.",
+  "source_features": "eval/benchmark/fa_features.json",
+  "counts": {
+    "total": 90,
+    "false_alarm": 45,
+    "true_dup_rank1": 45
+  },
+  "rows": [
+    {
+      "corpus": "default",
+      "id": "acc:002-H",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0021",
+      "shared_identifiers": [
+        "_getcallerreward",
+        "_liquidateuser",
+        "exchange_rate_precision",
+        "fee_precision",
+        "toamount",
+        "userborrowpart[user]",
+        "bigbang"
+      ],
+      "identifier_locations": {
+        "_getcallerreward": [
+          "code_ref"
+        ],
+        "_liquidateuser": [
+          "code_ref"
+        ],
+        "bigbang": [
+          "boilerplate",
+          "root_cause"
+        ],
+        "exchange_rate_precision": [
+          "code_ref"
+        ],
+        "fee_precision": [
+          "code_ref"
+        ],
+        "toamount": [
+          "code_ref"
+        ],
+        "userborrowpart[user]": [
+          "code_ref"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both in BigBang/_liquidateUser and _getCallerReward; query is unupdated totalBorrow, prior H-21 is excess liquidator reward computation.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:009-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0005",
+      "shared_identifiers": [
+        "_addcollateral",
+        "_allowedborrow",
+        "toshare"
+      ],
+      "identifier_locations": {
+        "_addcollateral": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "_allowedborrow": [
+          "code_ref"
+        ],
+        "toshare": [
+          "code_ref"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch _addCollateral/_allowedBorrow; query is BBLeverage.buyCollateral() broken call, prior H-05 is infinite collateral share inflation.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:010-H",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0036",
+      "shared_identifiers": [
+        "rewardtokenindex",
+        "twtap"
+      ],
+      "identifier_locations": {
+        "rewardtokenindex": [
+          "code_ref"
+        ],
+        "twtap": [
+          "code_ref"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "Only shares twTAP contract and rewardTokenIndex; query is frozen SGL liquidation fees in Penrose, prior H-36 is twTAP index-0 reward theft.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:011-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0034",
+      "shared_identifiers": [
+        "_lzsend",
+        "addresstobytes32"
+      ],
+      "identifier_locations": {
+        "_lzsend": [
+          "code_ref"
+        ],
+        "addresstobytes32": [
+          "code_ref"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "Shares LayerZero helper _lzSend and addressToBytes32; query is cross-chain option exercise DoS, prior H-34 is BaseTOFT.retrieveFromStrategy missing approval.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:013-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0004",
+      "shared_identifiers": [
+        "_issolvent",
+        "fee_precision",
+        "market.sol"
+      ],
+      "identifier_locations": {
+        "_issolvent": [
+          "code_ref"
+        ],
+        "fee_precision": [
+          "code_ref"
+        ],
+        "market.sol": [
+          "boilerplate"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch _isSolvent in Market.sol; query is stale rate creating atomic bad debt on leverage borrow, prior H-04 is share-vs-amount multiplication.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:015-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0005",
+      "shared_identifiers": [
+        "_allowedborrow",
+        "toshare"
+      ],
+      "identifier_locations": {
+        "_allowedborrow": [
+          "code_ref"
+        ],
+        "toshare": [
+          "code_ref"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "Shares only modifier _allowedBorrow and BoringSolidity toShare; query is buyCollateral approval risk, prior H-05 is addCollateral share inflation.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:018-H",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0005",
+      "shared_identifiers": [
+        "_addtokens",
+        "_allowedborrow",
+        "toshare"
+      ],
+      "identifier_locations": {
+        "_addtokens": [
+          "code_ref"
+        ],
+        "_allowedborrow": [
+          "code_ref"
+        ],
+        "toshare": [
+          "code_ref"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "Shares _addTokens, _allowedBorrow, and BoringSolidity toShare; query is sellCollateral() residual loss, prior H-05 is addCollateral share inflation.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:020-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0031",
+      "shared_identifiers": [
+        "_accrue",
+        "totalborrow.elastic",
+        "bigbang"
+      ],
+      "identifier_locations": {
+        "_accrue": [
+          "code_ref",
+          "root_cause"
+        ],
+        "bigbang": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "totalborrow.elastic": [
+          "code_ref"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch BigBang/_accrue and totalBorrow.elastic; query is wrong overflow guard in BBCommon::_accrue, prior H-31 is debtStartPoint collateral lock.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:023-H",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0005",
+      "shared_identifiers": [
+        "_addcollateral",
+        "_addtokens",
+        "_allowedborrow",
+        "logaddcollateral",
+        "toshare"
+      ],
+      "identifier_locations": {
+        "_addcollateral": [
+          "code_ref"
+        ],
+        "_addtokens": [
+          "code_ref"
+        ],
+        "_allowedborrow": [
+          "code_ref"
+        ],
+        "logaddcollateral": [
+          "code_ref"
+        ],
+        "toshare": [
+          "code_ref"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch _addCollateral/LogAddCollateral/_addTokens; query is buyCollateral() double fund removal, prior H-05 is addCollateral share inflation.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:025-H",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0005",
+      "shared_identifiers": [
+        "_allowedborrow",
+        "toshare"
+      ],
+      "identifier_locations": {
+        "_allowedborrow": [
+          "code_ref"
+        ],
+        "toshare": [
+          "code_ref"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "Shares only _allowedBorrow and BoringSolidity toShare; query is sellCollateral() allowance double-spend, prior H-05 is addCollateral share inflation.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:026-H",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0034",
+      "shared_identifiers": [
+        "_lzsend",
+        "addresstobytes32"
+      ],
+      "identifier_locations": {
+        "_lzsend": [
+          "code_ref"
+        ],
+        "addresstobytes32": [
+          "code_ref"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "Shares LayerZero _lzSend and addressToBytes32; query is remote USDO transfer wrong parameter, prior H-34 is retrieveFromStrategy missing approval.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:051-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0005",
+      "shared_identifiers": [
+        "_addcollateral",
+        "_addtokens",
+        "addcollateral",
+        "toshare",
+        "bigbang",
+        "yieldbox"
+      ],
+      "identifier_locations": {
+        "_addcollateral": [
+          "code_ref"
+        ],
+        "_addtokens": [
+          "code_ref"
+        ],
+        "addcollateral": [
+          "code_ref"
+        ],
+        "bigbang": [
+          "boilerplate",
+          "root_cause"
+        ],
+        "toshare": [
+          "code_ref"
+        ],
+        "yieldbox": [
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch addCollateral/_addCollateral in BigBang/YieldBox; query is broken TOFTMarketReceiverModule::marketBorrowReceiver flow, prior H-05 is addCollateral share inflation.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:057-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0004",
+      "shared_identifiers": [
+        "fee_precision",
+        "toamount"
+      ],
+      "identifier_locations": {
+        "fee_precision": [
+          "code_ref"
+        ],
+        "toamount": [
+          "code_ref"
+        ]
+      },
+      "class": "d",
+      "class_name": "generic_term",
+      "note": "Shares only generic terms FEE_PRECISION and toAmount; query is SGL.borrow() debt mismatch, prior H-04 is _isSolvent share-vs-amount bug.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:058-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0005",
+      "shared_identifiers": [
+        "_allowedborrow",
+        "toshare"
+      ],
+      "identifier_locations": {
+        "_allowedborrow": [
+          "code_ref"
+        ],
+        "toshare": [
+          "code_ref"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "Shares only _allowedBorrow and BoringSolidity toShare; query is sellCollateral() wrong getAsset params, prior H-05 is addCollateral share inflation.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "acc:060-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0031",
+      "shared_identifiers": [
+        "_accrue",
+        "getdebtrate",
+        "totalborrow.elastic"
+      ],
+      "identifier_locations": {
+        "_accrue": [
+          "code_ref"
+        ],
+        "getdebtrate": [
+          "code_ref"
+        ],
+        "totalborrow.elastic": [
+          "code_ref"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch _accrue/getDebtRate/totalBorrow.elastic; query is outdated ETH market debt rate, prior H-31 is debtStartPoint collateral lock.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:001-M/056.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0003",
+      "shared_identifiers": [
+        "collateralid",
+        "yieldbox",
+        "bbleverage.sol",
+        "github.com/sherlock-audit/2024-02-tapioca/blob/main/tapioca-bar/contracts/markets/bigbang/bbleverage.sol"
+      ],
+      "identifier_locations": {
+        "bbleverage.sol": [
+          "boilerplate"
+        ],
+        "collateralid": [
+          "code_ref"
+        ],
+        "github.com/sherlock-audit/2024-02-tapioca/blob/main/tapioca-bar/contracts/markets/bigbang/bbleverage.sol": [
+          "boilerplate"
+        ],
+        "yieldbox": [
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "True duplicate sharing contract/file BBLeverage.sol and collateralId/yieldBox without a shared function identifier in shared_identifiers.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:002-H/034.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0008",
+      "shared_identifiers": [
+        "_updateborrowandcollateralshare",
+        "totalborrow"
+      ],
+      "identifier_locations": {
+        "_updateborrowandcollateralshare": [
+          "code_ref",
+          "root_cause"
+        ],
+        "totalborrow": [
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_updateborrowandcollateralshare, totalborrow) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:002-H/055.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0008",
+      "shared_identifiers": [
+        "_getcallerreward",
+        "_liquidateuser",
+        "_updateborrowandcollateralshare",
+        "however",
+        "tobase",
+        "totalborrow"
+      ],
+      "identifier_locations": {
+        "_getcallerreward": [
+          "code_ref"
+        ],
+        "_liquidateuser": [
+          "code_ref"
+        ],
+        "_updateborrowandcollateralshare": [
+          "code_ref"
+        ],
+        "however": [
+          "root_cause"
+        ],
+        "tobase": [
+          "code_ref"
+        ],
+        "totalborrow": [
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_getcallerreward, _liquidateuser, _updateborrowandcollateralshare, however, tobase) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:003-M/066.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0017",
+      "shared_identifiers": [
+        "_pause",
+        "_unpause"
+      ],
+      "identifier_locations": {
+        "_pause": [
+          "code_ref"
+        ],
+        "_unpause": [
+          "code_ref"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "True duplicate sharing OpenZeppelin Pausable library symbols _pause/_unpause (which are the exact subject of the missing-pause-exposure bug).",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:004-M/052.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0022",
+      "shared_identifiers": [
+        "rebalancerupdated",
+        "setrebalancer",
+        "notauthorized",
+        "onlyvaliddestination",
+        "onlyvalidslippage",
+        "balancer.sol",
+        "github.com/sherlock-audit/2024-02-tapioca/blob/main/tapiocaz/contracts/balancer.sol"
+      ],
+      "identifier_locations": {
+        "balancer.sol": [
+          "boilerplate"
+        ],
+        "github.com/sherlock-audit/2024-02-tapioca/blob/main/tapiocaz/contracts/balancer.sol": [
+          "boilerplate"
+        ],
+        "notauthorized": [
+          "code_ref"
+        ],
+        "onlyvaliddestination": [
+          "code_ref"
+        ],
+        "onlyvalidslippage": [
+          "code_ref"
+        ],
+        "rebalancerupdated": [
+          "code_ref"
+        ],
+        "setrebalancer": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (rebalancerupdated, setrebalancer, notauthorized, onlyvaliddestination, onlyvalidslippage) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:005-H/075.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0028",
+      "shared_identifiers": [
+        "decodeleverageupmsg",
+        "encodewithselector",
+        "imarket",
+        "imarkethelper",
+        "leverageupactionmsg",
+        "leverageupreceiver",
+        "markethelper",
+        "removecollateral",
+        "_checkwhiteliststatus",
+        "buycollateral",
+        "toftmarketreceivermodule.sol"
+      ],
+      "identifier_locations": {
+        "_checkwhiteliststatus": [
+          "code_ref"
+        ],
+        "buycollateral": [
+          "code_ref",
+          "root_cause"
+        ],
+        "decodeleverageupmsg": [
+          "code_ref"
+        ],
+        "encodewithselector": [
+          "code_ref"
+        ],
+        "imarket": [
+          "code_ref",
+          "root_cause"
+        ],
+        "imarkethelper": [
+          "code_ref",
+          "root_cause"
+        ],
+        "leverageupactionmsg": [
+          "code_ref"
+        ],
+        "leverageupreceiver": [
+          "code_ref"
+        ],
+        "markethelper": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "removecollateral": [
+          "code_ref"
+        ],
+        "toftmarketreceivermodule.sol": [
+          "boilerplate",
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (decodeleverageupmsg, encodewithselector, imarket, imarkethelper, leverageupactionmsg) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:005-H/093.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0028",
+      "shared_identifiers": [
+        "decodeleverageupmsg",
+        "imarket",
+        "imarkethelper",
+        "leverageupactionmsg",
+        "leverageupreceiver",
+        "markethelper",
+        "_checkwhiteliststatus",
+        "buycollateral",
+        "github.com/sherlock-audit/2024-02-tapioca/blob/main/tapiocaz/contracts/toft/modules/toftmarketreceivermodule.sol",
+        "toftmarketreceivermodule.sol"
+      ],
+      "identifier_locations": {
+        "_checkwhiteliststatus": [
+          "code_ref"
+        ],
+        "buycollateral": [
+          "code_ref"
+        ],
+        "decodeleverageupmsg": [
+          "code_ref"
+        ],
+        "github.com/sherlock-audit/2024-02-tapioca/blob/main/tapiocaz/contracts/toft/modules/toftmarketreceivermodule.sol": [
+          "boilerplate"
+        ],
+        "imarket": [
+          "code_ref"
+        ],
+        "imarkethelper": [
+          "code_ref"
+        ],
+        "leverageupactionmsg": [
+          "code_ref"
+        ],
+        "leverageupreceiver": [
+          "code_ref",
+          "root_cause"
+        ],
+        "markethelper": [
+          "code_ref",
+          "root_cause"
+        ],
+        "toftmarketreceivermodule.sol": [
+          "boilerplate"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (decodeleverageupmsg, imarket, imarkethelper, leverageupactionmsg, leverageupreceiver) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:008-M/044.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0044",
+      "shared_identifiers": [
+        "baseleverageexecutor",
+        "getasset",
+        "buycollateral",
+        "sellcollateral",
+        "bbleverage.sol"
+      ],
+      "identifier_locations": {
+        "baseleverageexecutor": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "bbleverage.sol": [
+          "boilerplate"
+        ],
+        "buycollateral": [
+          "code_ref"
+        ],
+        "getasset": [
+          "code_ref"
+        ],
+        "sellcollateral": [
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (baseleverageexecutor, getasset, buycollateral, sellcollateral, bbleverage.sol) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:009-M/116.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0050",
+      "shared_identifiers": [
+        "_addcollateral",
+        "_allowedborrow",
+        "collateralsharenotvalid",
+        "depositasset",
+        "leveragebuy",
+        "notself",
+        "optionnotpaused",
+        "pausetype",
+        "buycollateral",
+        "safeapprove",
+        "toshare"
+      ],
+      "identifier_locations": {
+        "_addcollateral": [
+          "code_ref"
+        ],
+        "_allowedborrow": [
+          "code_ref"
+        ],
+        "buycollateral": [
+          "code_ref",
+          "root_cause"
+        ],
+        "collateralsharenotvalid": [
+          "code_ref"
+        ],
+        "depositasset": [
+          "code_ref"
+        ],
+        "leveragebuy": [
+          "code_ref"
+        ],
+        "notself": [
+          "code_ref"
+        ],
+        "optionnotpaused": [
+          "code_ref"
+        ],
+        "pausetype": [
+          "code_ref"
+        ],
+        "safeapprove": [
+          "code_ref"
+        ],
+        "toshare": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_addcollateral, _allowedborrow, collateralsharenotvalid, depositasset, leveragebuy) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:010-H/051.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0058",
+      "shared_identifiers": [
+        "_distributeontwtap",
+        "_extractliquidationfees",
+        "rewardtokenindex",
+        "twtap",
+        "withdrawallmarketfees",
+        "depositasset",
+        "fee_precision",
+        "toamount",
+        "github.com/sherlock-audit/2024-02-tapioca/blob/main/tapioca-bar/contracts/markets/singularity/sglliquidation.sol",
+        "sglliquidation.sol"
+      ],
+      "identifier_locations": {
+        "_distributeontwtap": [
+          "code_ref"
+        ],
+        "_extractliquidationfees": [
+          "code_ref"
+        ],
+        "depositasset": [
+          "code_ref"
+        ],
+        "fee_precision": [
+          "code_ref"
+        ],
+        "github.com/sherlock-audit/2024-02-tapioca/blob/main/tapioca-bar/contracts/markets/singularity/sglliquidation.sol": [
+          "boilerplate"
+        ],
+        "rewardtokenindex": [
+          "code_ref"
+        ],
+        "sglliquidation.sol": [
+          "boilerplate"
+        ],
+        "toamount": [
+          "code_ref"
+        ],
+        "twtap": [
+          "code_ref"
+        ],
+        "withdrawallmarketfees": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_distributeontwtap, _extractliquidationfees, rewardtokenindex, twtap, withdrawallmarketfees) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:011-M/015.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0062",
+      "shared_identifiers": [
+        "_burn",
+        "_debit",
+        "_debitview",
+        "_sendpacket",
+        "tapoft",
+        "exerciseoptionsreceiver",
+        "safetransfer",
+        "usdooptionreceivermodule"
+      ],
+      "identifier_locations": {
+        "_burn": [
+          "code_ref"
+        ],
+        "_debit": [
+          "code_ref",
+          "root_cause"
+        ],
+        "_debitview": [
+          "code_ref"
+        ],
+        "_sendpacket": [
+          "code_ref",
+          "root_cause"
+        ],
+        "exerciseoptionsreceiver": [
+          "code_ref",
+          "root_cause"
+        ],
+        "safetransfer": [
+          "code_ref"
+        ],
+        "tapoft": [
+          "code_ref",
+          "root_cause"
+        ],
+        "usdooptionreceivermodule": [
+          "boilerplate"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_burn, _debit, _debitview, _sendpacket, tapoft) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:014-M/121.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0084",
+      "shared_identifiers": [
+        "_getpool",
+        "_swapremote",
+        "cachedswap",
+        "cachedswapsaved",
+        "istargateethvault",
+        "istargatereceiver",
+        "layerzero",
+        "lzreceive",
+        "lztxobj",
+        "mtoft_notauthorized",
+        "sgreceive",
+        "swapeth",
+        "swapobj",
+        "swapremote",
+        "type_swap_remote",
+        "type_swap_remote_retry",
+        "mtoft",
+        "safetransfer"
+      ],
+      "identifier_locations": {
+        "_getpool": [
+          "code_ref"
+        ],
+        "_swapremote": [
+          "code_ref"
+        ],
+        "cachedswap": [
+          "code_ref"
+        ],
+        "cachedswapsaved": [
+          "code_ref"
+        ],
+        "istargateethvault": [
+          "code_ref"
+        ],
+        "istargatereceiver": [
+          "code_ref"
+        ],
+        "layerzero": [
+          "root_cause"
+        ],
+        "lzreceive": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "lztxobj": [
+          "code_ref"
+        ],
+        "mtoft": [
+          "code_ref",
+          "root_cause"
+        ],
+        "mtoft_notauthorized": [
+          "code_ref"
+        ],
+        "safetransfer": [
+          "code_ref"
+        ],
+        "sgreceive": [
+          "code_ref"
+        ],
+        "swapeth": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "swapobj": [
+          "code_ref"
+        ],
+        "swapremote": [
+          "code_ref"
+        ],
+        "type_swap_remote": [
+          "code_ref"
+        ],
+        "type_swap_remote_retry": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_getpool, _swapremote, cachedswap, cachedswapsaved, istargateethvault) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:016-H/082.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0099",
+      "shared_identifiers": [
+        "_options.tapamount",
+        "_processotcdeal",
+        "itapiocaoptionbroker",
+        "tapiocaoptionbroker",
+        "tapoft",
+        "toohigh",
+        "toolow",
+        "balanceof",
+        "exerciseoption",
+        "safeapprove",
+        "safetransfer",
+        "tapiocaoptionbroker.sol",
+        "toftoptionsreceivermodule.sol"
+      ],
+      "identifier_locations": {
+        "_options.tapamount": [
+          "code_ref"
+        ],
+        "_processotcdeal": [
+          "code_ref"
+        ],
+        "balanceof": [
+          "code_ref"
+        ],
+        "exerciseoption": [
+          "code_ref"
+        ],
+        "itapiocaoptionbroker": [
+          "code_ref"
+        ],
+        "safeapprove": [
+          "code_ref"
+        ],
+        "safetransfer": [
+          "code_ref"
+        ],
+        "tapiocaoptionbroker": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "tapiocaoptionbroker.sol": [
+          "boilerplate"
+        ],
+        "tapoft": [
+          "code_ref"
+        ],
+        "toftoptionsreceivermodule.sol": [
+          "boilerplate",
+          "root_cause"
+        ],
+        "toohigh": [
+          "code_ref"
+        ],
+        "toolow": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_options.tapamount, _processotcdeal, itapiocaoptionbroker, tapiocaoptionbroker, tapoft) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:020-M/142.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0121",
+      "shared_identifiers": [
+        "totalborrow.elastic",
+        "totalborrowcap",
+        "bbcommon.sol",
+        "github.com/sherlock-audit/2024-02-tapioca/blob/main/tapioca-bar/contracts/markets/bigbang/bbcommon.sol"
+      ],
+      "identifier_locations": {
+        "bbcommon.sol": [
+          "boilerplate"
+        ],
+        "github.com/sherlock-audit/2024-02-tapioca/blob/main/tapioca-bar/contracts/markets/bigbang/bbcommon.sol": [
+          "boilerplate"
+        ],
+        "totalborrow.elastic": [
+          "code_ref"
+        ],
+        "totalborrowcap": [
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "True duplicate sharing file BBCommon.sol and state variables totalBorrow.elastic/totalBorrowCap (same _accrue cap bug, function name not in shared_identifiers).",
+      "reader": "ai"
+    },
+    {
+      "corpus": "default",
+      "id": "dup:024-M/133.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0145",
+      "shared_identifiers": [
+        "_spendallowance",
+        "_transfer",
+        "github.com/sherlock-audit/2024-02-tapioca/blob/dc2464f420927409a67763de6ec60fe5c028ab0e/tapiocaz/contracts/toft/modules/toftgenericreceivermodule.sol",
+        "toftgenericreceivermodule.sol"
+      ],
+      "identifier_locations": {
+        "_spendallowance": [
+          "code_ref"
+        ],
+        "_transfer": [
+          "code_ref"
+        ],
+        "github.com/sherlock-audit/2024-02-tapioca/blob/dc2464f420927409a67763de6ec60fe5c028ab0e/tapiocaz/contracts/toft/modules/toftgenericreceivermodule.sol": [
+          "boilerplate"
+        ],
+        "toftgenericreceivermodule.sol": [
+          "boilerplate",
+          "code_ref"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "True duplicate sharing standard ERC20 hooks _spendAllowance/_transfer and file TOFTGenericReceiverModule.sol for the same forced-unwrap bug.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "acc:397-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0014",
+      "shared_identifiers": [
+        "encodepacked",
+        "iport",
+        "branchbridgeagent",
+        "branchbridgeagent.sol"
+      ],
+      "identifier_locations": {
+        "branchbridgeagent": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "branchbridgeagent.sol": [
+          "boilerplate"
+        ],
+        "encodepacked": [
+          "code_ref"
+        ],
+        "iport": [
+          "code_ref"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "Shares BranchBridgeAgent(.sol), encodePacked, IPort; query is _hasFallbackToggled flag in createMultipleSettlement, prior Issue #3 is missing _normalizeDecimals in _depositAndCall.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "acc:423-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0057",
+      "shared_identifiers": [
+        "depositmultipleinput",
+        "notdepositowner",
+        "branchbridgeagent",
+        "branchbridgeagent.sol"
+      ],
+      "identifier_locations": {
+        "branchbridgeagent": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "branchbridgeagent.sol": [
+          "boilerplate"
+        ],
+        "depositmultipleinput": [
+          "code_ref"
+        ],
+        "notdepositowner": [
+          "code_ref"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "Shares BranchBridgeAgent(.sol), DepositMultipleInput, NotDepositOwner; query is blacklisted depositor loss, prior M-10 is retryDeposit fallback gas overpayment.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "acc:564-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0079",
+      "shared_identifiers": [
+        "callout",
+        "calloutsigned"
+      ],
+      "identifier_locations": {
+        "callout": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "calloutsigned": [
+          "boilerplate",
+          "root_cause"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch callOut/callOutSigned; query is removed branch bridge agent still calling, prior M-30 is anyExecute reentrancy to skip gas.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "acc:610-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0014",
+      "shared_identifiers": [
+        "encodepacked",
+        "iport"
+      ],
+      "identifier_locations": {
+        "encodepacked": [
+          "code_ref"
+        ],
+        "iport": [
+          "code_ref"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "Shares only abi.encodePacked and IPort interface; query is addGlobalToken() overwriting localAddress, prior Issue #3 is _depositAndCall missing _normalizeDecimals.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "acc:679-H",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0076",
+      "shared_identifiers": [
+        "_approveandcallout",
+        "_multicall",
+        "outputparams",
+        "redeemsettlement",
+        "settlementredeemunavailable"
+      ],
+      "identifier_locations": {
+        "_approveandcallout": [
+          "code_ref"
+        ],
+        "_multicall": [
+          "code_ref"
+        ],
+        "outputparams": [
+          "code_ref"
+        ],
+        "redeemsettlement": [
+          "code_ref"
+        ],
+        "settlementredeemunavailable": [
+          "code_ref"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch _approveAndCallOut/_multicall/redeemSettlement; query is unsigned settlement redemption across differing dApp addresses, prior M-27 is locked funds via no-deposit callout.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "acc:710-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0038",
+      "shared_identifiers": [
+        "arbitrumbranchbridgeagent",
+        "irootbridgeagent",
+        "rootbridgeagent",
+        "arbitrumbranchbridgeagent.sol",
+        "rootbridgeagent.sol"
+      ],
+      "identifier_locations": {
+        "arbitrumbranchbridgeagent": [
+          "boilerplate",
+          "code_ref",
+          "title"
+        ],
+        "arbitrumbranchbridgeagent.sol": [
+          "boilerplate"
+        ],
+        "irootbridgeagent": [
+          "code_ref"
+        ],
+        "rootbridgeagent": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "rootbridgeagent.sol": [
+          "boilerplate"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "Shares only contract/file names ArbitrumBranchBridgeAgent(.sol) and RootBridgeAgent(.sol); query is _performFallbackCall excess gas refund, prior H-27 is _performCall missing return check.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "acc:744-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0013",
+      "shared_identifiers": [
+        "arbitrumbranchport",
+        "deposittoport",
+        "htokens",
+        "irootport",
+        "safetransferfrom",
+        "arbitrumbranchport.sol"
+      ],
+      "identifier_locations": {
+        "arbitrumbranchport": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "arbitrumbranchport.sol": [
+          "boilerplate"
+        ],
+        "deposittoport": [
+          "code_ref"
+        ],
+        "htokens": [
+          "code_ref"
+        ],
+        "irootport": [
+          "code_ref"
+        ],
+        "safetransferfrom": [
+          "code_ref"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch depositToPort in ArbitrumBranchPort(.sol); query is BaseBranchRouter.callOutAndBridge failing on Arbitrum, prior Issue #2 is missing _denormalizeDecimals in depositToPort.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "acc:877-H",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0014",
+      "shared_identifiers": [
+        "calloutsignedandbridge",
+        "encodepacked",
+        "iport",
+        "branchbridgeagent"
+      ],
+      "identifier_locations": {
+        "branchbridgeagent": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "calloutsignedandbridge": [
+          "code_ref"
+        ],
+        "encodepacked": [
+          "code_ref"
+        ],
+        "iport": [
+          "code_ref"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "Shares BranchBridgeAgent, IPort, encodePacked, callOutSignedAndBridge; query is cross-chain multisig VirtualAccount takeover, prior Issue #3 is missing _normalizeDecimals.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "dup:610-M/822.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0038",
+      "shared_identifiers": [
+        "_dstchainid",
+        "_globaladdress",
+        "_setlocaltoken",
+        "isglobaltoken",
+        "islocaltoken",
+        "setlocaladdress",
+        "tokenalreadyadded",
+        "corerootrouter",
+        "iport"
+      ],
+      "identifier_locations": {
+        "_dstchainid": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "_globaladdress": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "_setlocaltoken": [
+          "code_ref",
+          "title"
+        ],
+        "corerootrouter": [
+          "boilerplate",
+          "code_ref",
+          "title"
+        ],
+        "iport": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "isglobaltoken": [
+          "boilerplate"
+        ],
+        "islocaltoken": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "setlocaladdress": [
+          "code_ref",
+          "root_cause"
+        ],
+        "tokenalreadyadded": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_dstchainid, _globaladdress, _setlocaltoken, isglobaltoken, islocaltoken) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "dup:744-M/341.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0052",
+      "shared_identifiers": [
+        "_transferandapprovetoken",
+        "arbitrumbranchport",
+        "basebranchrouter",
+        "bridgetorootfromlocalbranch",
+        "calloutandbridge",
+        "depositinput",
+        "gasparams",
+        "iport",
+        "irootport",
+        "rootport",
+        "safetransferfrom",
+        "branchbridgeagent",
+        "arbitrumbranchport.sol",
+        "basebranchrouter.sol",
+        "branchbridgeagent.sol",
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/arbitrumbranchport.sol",
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/basebranchrouter.sol",
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/branchbridgeagent.sol",
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/rootport.sol",
+        "rootport.sol"
+      ],
+      "identifier_locations": {
+        "_transferandapprovetoken": [
+          "code_ref",
+          "root_cause"
+        ],
+        "arbitrumbranchport": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "arbitrumbranchport.sol": [
+          "boilerplate",
+          "root_cause"
+        ],
+        "basebranchrouter": [
+          "boilerplate",
+          "code_ref",
+          "root_cause",
+          "title"
+        ],
+        "basebranchrouter.sol": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "branchbridgeagent": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "branchbridgeagent.sol": [
+          "boilerplate"
+        ],
+        "bridgetorootfromlocalbranch": [
+          "code_ref",
+          "root_cause"
+        ],
+        "calloutandbridge": [
+          "code_ref",
+          "root_cause",
+          "title"
+        ],
+        "depositinput": [
+          "code_ref"
+        ],
+        "gasparams": [
+          "code_ref"
+        ],
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/arbitrumbranchport.sol": [
+          "boilerplate"
+        ],
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/basebranchrouter.sol": [
+          "boilerplate"
+        ],
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/branchbridgeagent.sol": [
+          "boilerplate"
+        ],
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/rootport.sol": [
+          "boilerplate"
+        ],
+        "iport": [
+          "code_ref",
+          "root_cause"
+        ],
+        "irootport": [
+          "code_ref",
+          "root_cause"
+        ],
+        "rootport": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "rootport.sol": [
+          "boilerplate"
+        ],
+        "safetransferfrom": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_transferandapprovetoken, arbitrumbranchport, basebranchrouter, bridgetorootfromlocalbranch, calloutandbridge) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "dup:invalid/invalid-224/546.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-1374",
+      "shared_identifiers": [
+        "_bridgein",
+        "_mint",
+        "erc20htokenbranch",
+        "branchport",
+        "branchport.sol",
+        "erc20htokenbranch.sol"
+      ],
+      "identifier_locations": {
+        "_bridgein": [
+          "code_ref",
+          "title"
+        ],
+        "_mint": [
+          "code_ref"
+        ],
+        "branchport": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "branchport.sol": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "erc20htokenbranch": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "erc20htokenbranch.sol": [
+          "boilerplate",
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_bridgein, _mint, erc20htokenbranch, branchport, branchport.sol) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "dup:invalid/invalid-408/323.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-1416",
+      "shared_identifiers": [
+        "onerc1155batchreceived",
+        "onerc1155received",
+        "withdrawerc20",
+        "withdrawerc721",
+        "virtualaccount"
+      ],
+      "identifier_locations": {
+        "onerc1155batchreceived": [
+          "code_ref"
+        ],
+        "onerc1155received": [
+          "code_ref"
+        ],
+        "virtualaccount": [
+          "boilerplate",
+          "code_ref",
+          "title"
+        ],
+        "withdrawerc20": [
+          "code_ref"
+        ],
+        "withdrawerc721": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (onerc1155batchreceived, onerc1155received, withdrawerc20, withdrawerc721, virtualaccount) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "dup:invalid/invalid-685/146.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-1463",
+      "shared_identifiers": [
+        "_decode",
+        "_multicall",
+        "calloutandbridge",
+        "depositinput",
+        "depositparams",
+        "executedepositsingle",
+        "multicallrootrouter",
+        "outputparams",
+        "params",
+        "rootbridgeagentexecutor",
+        "encodepacked",
+        "gasparams",
+        "rootbridgeagent",
+        "multicallrootrouter.sol",
+        "rootbridgeagent.sol",
+        "rootbridgeagentexecutor.sol"
+      ],
+      "identifier_locations": {
+        "_decode": [
+          "code_ref"
+        ],
+        "_multicall": [
+          "code_ref"
+        ],
+        "calloutandbridge": [
+          "code_ref"
+        ],
+        "depositinput": [
+          "code_ref"
+        ],
+        "depositparams": [
+          "code_ref"
+        ],
+        "encodepacked": [
+          "code_ref"
+        ],
+        "executedepositsingle": [
+          "code_ref"
+        ],
+        "gasparams": [
+          "code_ref"
+        ],
+        "multicallrootrouter": [
+          "boilerplate",
+          "root_cause"
+        ],
+        "multicallrootrouter.sol": [
+          "boilerplate",
+          "root_cause"
+        ],
+        "outputparams": [
+          "code_ref"
+        ],
+        "params": [
+          "code_ref"
+        ],
+        "rootbridgeagent": [
+          "boilerplate"
+        ],
+        "rootbridgeagent.sol": [
+          "boilerplate"
+        ],
+        "rootbridgeagentexecutor": [
+          "boilerplate"
+        ],
+        "rootbridgeagentexecutor.sol": [
+          "boilerplate"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_decode, _multicall, calloutandbridge, depositinput, depositparams) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "dup:invalid/invalid-685/680.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-1463",
+      "shared_identifiers": [
+        "_bridgein",
+        "depositinput",
+        "depositparams",
+        "encodewithselector",
+        "executewithdeposit",
+        "irouter",
+        "multicallrootrouter",
+        "outputparams",
+        "params_tkn_set_size",
+        "rootbridgeagentexecutor",
+        "encodepacked",
+        "gasparams",
+        "rootbridgeagent",
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/rootbridgeagentexecutor.sol",
+        "rootbridgeagentexecutor.sol"
+      ],
+      "identifier_locations": {
+        "_bridgein": [
+          "code_ref"
+        ],
+        "depositinput": [
+          "code_ref"
+        ],
+        "depositparams": [
+          "code_ref"
+        ],
+        "encodepacked": [
+          "code_ref"
+        ],
+        "encodewithselector": [
+          "code_ref"
+        ],
+        "executewithdeposit": [
+          "code_ref"
+        ],
+        "gasparams": [
+          "code_ref"
+        ],
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/rootbridgeagentexecutor.sol": [
+          "boilerplate"
+        ],
+        "irouter": [
+          "code_ref"
+        ],
+        "multicallrootrouter": [
+          "code_ref"
+        ],
+        "outputparams": [
+          "code_ref"
+        ],
+        "params_tkn_set_size": [
+          "code_ref"
+        ],
+        "rootbridgeagent": [
+          "boilerplate",
+          "code_ref",
+          "title"
+        ],
+        "rootbridgeagentexecutor": [
+          "boilerplate"
+        ],
+        "rootbridgeagentexecutor.sol": [
+          "boilerplate"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_bridgein, depositinput, depositparams, encodewithselector, executewithdeposit) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "dup:invalid/invalid-685/765.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-1463",
+      "shared_identifiers": [
+        "_approveandcallout",
+        "_createdeposit",
+        "_execute",
+        "_performcall",
+        "callout",
+        "calloutandbridge",
+        "depositinput",
+        "encodepacked",
+        "encodewithselector",
+        "gasparams",
+        "irouter",
+        "localrouteraddress",
+        "multicallrootrouter",
+        "outputparams",
+        "rootbridgeagentexecutor",
+        "rootport",
+        "branchbridgeagent",
+        "rootbridgeagent",
+        "branchbridgeagent.sol",
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/branchbridgeagent.sol",
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/multicallrootrouter.sol",
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/rootbridgeagent.sol",
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/rootbridgeagentexecutor.sol",
+        "multicallrootrouter.sol",
+        "rootbridgeagent.sol",
+        "rootbridgeagentexecutor.sol"
+      ],
+      "identifier_locations": {
+        "_approveandcallout": [
+          "code_ref"
+        ],
+        "_createdeposit": [
+          "code_ref"
+        ],
+        "_execute": [
+          "code_ref"
+        ],
+        "_performcall": [
+          "code_ref"
+        ],
+        "branchbridgeagent": [
+          "boilerplate",
+          "root_cause"
+        ],
+        "branchbridgeagent.sol": [
+          "boilerplate"
+        ],
+        "callout": [
+          "boilerplate",
+          "code_ref",
+          "root_cause",
+          "title"
+        ],
+        "calloutandbridge": [
+          "boilerplate",
+          "code_ref",
+          "root_cause",
+          "title"
+        ],
+        "depositinput": [
+          "code_ref"
+        ],
+        "encodepacked": [
+          "code_ref"
+        ],
+        "encodewithselector": [
+          "code_ref"
+        ],
+        "gasparams": [
+          "code_ref"
+        ],
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/branchbridgeagent.sol": [
+          "boilerplate"
+        ],
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/multicallrootrouter.sol": [
+          "boilerplate"
+        ],
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/rootbridgeagent.sol": [
+          "boilerplate"
+        ],
+        "github.com/code-423n4/2023-09-maia/blob/f5ba4de628836b2a29f9b5fff59499690008c463/src/rootbridgeagentexecutor.sol": [
+          "boilerplate"
+        ],
+        "irouter": [
+          "code_ref"
+        ],
+        "localrouteraddress": [
+          "code_ref"
+        ],
+        "multicallrootrouter": [
+          "boilerplate"
+        ],
+        "multicallrootrouter.sol": [
+          "boilerplate"
+        ],
+        "outputparams": [
+          "code_ref"
+        ],
+        "rootbridgeagent": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "rootbridgeagent.sol": [
+          "boilerplate"
+        ],
+        "rootbridgeagentexecutor": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "rootbridgeagentexecutor.sol": [
+          "boilerplate"
+        ],
+        "rootport": [
+          "boilerplate",
+          "title"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_approveandcallout, _createdeposit, _execute, _performcall, callout) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "maia-c4",
+      "id": "dup:invalid/invalid-691/475.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-1470",
+      "shared_identifiers": [
+        "_checktimelimit",
+        "block.timestamp",
+        "branchport",
+        "branchport.sol"
+      ],
+      "identifier_locations": {
+        "_checktimelimit": [
+          "code_ref"
+        ],
+        "block.timestamp": [
+          "code_ref"
+        ],
+        "branchport": [
+          "boilerplate"
+        ],
+        "branchport.sol": [
+          "boilerplate"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_checktimelimit, block.timestamp, branchport, branchport.sol) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "panoptic-c4",
+      "id": "acc:363-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0021",
+      "shared_identifiers": [
+        "_createleginamm",
+        "leftslot",
+        "rightslot",
+        "s_accountliquidity",
+        "semifungiblepositionmanager",
+        "tokenid",
+        "semifungiblepositionmanager.sol"
+      ],
+      "identifier_locations": {
+        "_createleginamm": [
+          "code_ref"
+        ],
+        "leftslot": [
+          "code_ref"
+        ],
+        "rightslot": [
+          "code_ref"
+        ],
+        "s_accountliquidity": [
+          "code_ref"
+        ],
+        "semifungiblepositionmanager": [
+          "boilerplate",
+          "code_ref",
+          "title"
+        ],
+        "semifungiblepositionmanager.sol": [
+          "boilerplate"
+        ],
+        "tokenid": [
+          "code_ref"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "Shares SemiFungiblePositionManager(.sol), s_accountLiquidity, leftSlot/rightSlot/tokenId; query is mintTokenizedPosition liquidity overflow, prior H-02 is partial ERC1155 transfer storage corruption.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "panoptic-c4",
+      "id": "acc:374-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0021",
+      "shared_identifiers": [
+        "encodepacked",
+        "leftslot",
+        "rightslot",
+        "tokenid",
+        "tokentype"
+      ],
+      "identifier_locations": {
+        "encodepacked": [
+          "code_ref"
+        ],
+        "leftslot": [
+          "code_ref"
+        ],
+        "rightslot": [
+          "code_ref"
+        ],
+        "tokenid": [
+          "code_ref"
+        ],
+        "tokentype": [
+          "code_ref"
+        ]
+      },
+      "class": "d",
+      "class_name": "generic_term",
+      "note": "Shares Panoptic packing terms leftSlot/rightSlot/tokenId/tokenType/encodePacked; query is wrong chunkKey in haircutPremia, prior H-02 is partial transfers.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "panoptic-c4",
+      "id": "acc:459-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0021",
+      "shared_identifiers": [
+        "leftright",
+        "semifungiblepositionmanager",
+        "tokenid",
+        "tokentype",
+        "semifungiblepositionmanager.sol",
+        "tokenid.sol"
+      ],
+      "identifier_locations": {
+        "leftright": [
+          "code_ref"
+        ],
+        "semifungiblepositionmanager": [
+          "boilerplate"
+        ],
+        "semifungiblepositionmanager.sol": [
+          "boilerplate"
+        ],
+        "tokenid": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "tokenid.sol": [
+          "boilerplate"
+        ],
+        "tokentype": [
+          "code_ref"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "Shares SemiFungiblePositionManager(.sol), TokenId.sol, leftRight/tokenId/tokenType; query is validate order in _validateAndForwardToAMM, prior H-02 is partial transfers.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "panoptic-c4",
+      "id": "acc:462-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0021",
+      "shared_identifiers": [
+        "encodepacked",
+        "leftright",
+        "leftslot",
+        "rightslot",
+        "ticklower",
+        "tickupper",
+        "tokenid",
+        "tokentype"
+      ],
+      "identifier_locations": {
+        "encodepacked": [
+          "code_ref"
+        ],
+        "leftright": [
+          "code_ref",
+          "root_cause"
+        ],
+        "leftslot": [
+          "code_ref"
+        ],
+        "rightslot": [
+          "code_ref"
+        ],
+        "ticklower": [
+          "code_ref"
+        ],
+        "tickupper": [
+          "code_ref"
+        ],
+        "tokenid": [
+          "code_ref"
+        ],
+        "tokentype": [
+          "code_ref"
+        ]
+      },
+      "class": "d",
+      "class_name": "generic_term",
+      "note": "Shares standard struct/packing terms leftSlot/rightSlot/tickLower/tickUpper/tokenId/tokenType; query is _updateSettlementPostBurn grossPremiumLast, prior H-02 is partial transfers.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "panoptic-c4",
+      "id": "acc:497-H",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0021",
+      "shared_identifiers": [
+        "leftslot",
+        "rightslot"
+      ],
+      "identifier_locations": {
+        "leftslot": [
+          "code_ref"
+        ],
+        "rightslot": [
+          "code_ref"
+        ]
+      },
+      "class": "d",
+      "class_name": "generic_term",
+      "note": "Shares only generic bit-slot terms leftSlot and rightSlot; query is SettleLongPremium sign error, prior H-02 is partial transfers.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "panoptic-c4",
+      "id": "acc:498-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0021",
+      "shared_identifiers": [
+        "leftslot",
+        "rightslot",
+        "tokenid"
+      ],
+      "identifier_locations": {
+        "leftslot": [
+          "code_ref"
+        ],
+        "rightslot": [
+          "code_ref"
+        ],
+        "tokenid": [
+          "code_ref",
+          "root_cause",
+          "title"
+        ]
+      },
+      "class": "d",
+      "class_name": "generic_term",
+      "note": "Shares only leftSlot, rightSlot, tokenId; query is _validatePositionList missing duplicate check, prior H-02 is partial transfers.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "panoptic-c4",
+      "id": "dup:invalid/invalid-195/437.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-1432",
+      "shared_identifiers": [
+        "oraclelibrary",
+        "tickcumulatives[i",
+        "tickcumulatives[i]",
+        "panopticmath",
+        "github.com/uniswap/v3-periphery/blob/main/contracts/libraries/oraclelibrary.sol",
+        "oraclelibrary.sol",
+        "panopticmath.sol"
+      ],
+      "identifier_locations": {
+        "github.com/uniswap/v3-periphery/blob/main/contracts/libraries/oraclelibrary.sol": [
+          "boilerplate"
+        ],
+        "oraclelibrary": [
+          "boilerplate"
+        ],
+        "oraclelibrary.sol": [
+          "boilerplate"
+        ],
+        "panopticmath": [
+          "boilerplate"
+        ],
+        "panopticmath.sol": [
+          "boilerplate"
+        ],
+        "tickcumulatives[i": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "tickcumulatives[i]": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "True duplicate sharing Uniswap OracleLibrary(.sol) and tickCumulatives[i] plus PanopticMath.sol for the same median-price rounding bug.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "panoptic-c4",
+      "id": "dup:invalid/invalid-435/415.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-1476",
+      "shared_identifiers": [
+        "amount0delta",
+        "amount1delta",
+        "callbackdata",
+        "callbacklib",
+        "safetransferlib",
+        "uniswapv3swapcallback",
+        "validatecallback",
+        "safetransferfrom"
+      ],
+      "identifier_locations": {
+        "amount0delta": [
+          "code_ref"
+        ],
+        "amount1delta": [
+          "code_ref"
+        ],
+        "callbackdata": [
+          "code_ref"
+        ],
+        "callbacklib": [
+          "code_ref"
+        ],
+        "safetransferfrom": [
+          "code_ref"
+        ],
+        "safetransferlib": [
+          "code_ref"
+        ],
+        "uniswapv3swapcallback": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "validatecallback": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (amount0delta, amount1delta, callbackdata, callbacklib, safetransferlib) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "panoptic-c4",
+      "id": "dup:invalid/invalid-501/043.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-1490",
+      "shared_identifiers": [
+        "commission_fee",
+        "converttoshares",
+        "maxdeposit",
+        "maxmint",
+        "collateraltracker"
+      ],
+      "identifier_locations": {
+        "collateraltracker": [
+          "boilerplate",
+          "root_cause"
+        ],
+        "commission_fee": [
+          "code_ref"
+        ],
+        "converttoshares": [
+          "code_ref"
+        ],
+        "maxdeposit": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "maxmint": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (commission_fee, converttoshares, maxdeposit, maxmint, collateraltracker) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "panoptic-c4",
+      "id": "dup:invalid/invalid-501/061.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-1490",
+      "shared_identifiers": [
+        "commission_fee",
+        "converttoshares",
+        "deposittoolarge",
+        "maxdeposit",
+        "maxmint",
+        "collateraltracker"
+      ],
+      "identifier_locations": {
+        "collateraltracker": [
+          "boilerplate"
+        ],
+        "commission_fee": [
+          "code_ref"
+        ],
+        "converttoshares": [
+          "code_ref"
+        ],
+        "deposittoolarge": [
+          "code_ref"
+        ],
+        "maxdeposit": [
+          "code_ref"
+        ],
+        "maxmint": [
+          "code_ref",
+          "root_cause",
+          "title"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (commission_fee, converttoshares, deposittoolarge, maxdeposit, maxmint) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "panoptic-c4",
+      "id": "dup:invalid/invalid-501/300.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-1490",
+      "shared_identifiers": [
+        "commission_fee",
+        "converttoshares",
+        "deposittoolarge",
+        "maxmint",
+        "previewmint",
+        "collateraltracker"
+      ],
+      "identifier_locations": {
+        "collateraltracker": [
+          "boilerplate"
+        ],
+        "commission_fee": [
+          "code_ref"
+        ],
+        "converttoshares": [
+          "code_ref"
+        ],
+        "deposittoolarge": [
+          "code_ref"
+        ],
+        "maxmint": [
+          "code_ref"
+        ],
+        "previewmint": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (commission_fee, converttoshares, deposittoolarge, maxmint, previewmint) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "panoptic-c4",
+      "id": "dup:invalid/invalid-523/251.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-1496",
+      "shared_identifiers": [
+        "donornft",
+        "panopticfactory",
+        "github.com/code-423n4/2024-04-panoptic/blob/833312ebd600665b577fbd9c03ffa0daf250ed24/contracts/panopticfactory.sol",
+        "panopticfactory.sol"
+      ],
+      "identifier_locations": {
+        "donornft": [
+          "code_ref"
+        ],
+        "github.com/code-423n4/2024-04-panoptic/blob/833312ebd600665b577fbd9c03ffa0daf250ed24/contracts/panopticfactory.sol": [
+          "boilerplate"
+        ],
+        "panopticfactory": [
+          "boilerplate",
+          "code_ref",
+          "title"
+        ],
+        "panopticfactory.sol": [
+          "boilerplate",
+          "code_ref"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "True duplicate sharing contract/file PanopticFactory(.sol) and donorNFT without a shared function identifier in shared_identifiers.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "party-c4",
+      "id": "acc:119-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0017",
+      "shared_identifiers": [
+        "maxtotalcontributions",
+        "mintotalcontributions"
+      ],
+      "identifier_locations": {
+        "maxtotalcontributions": [
+          "code_ref"
+        ],
+        "mintotalcontributions": [
+          "code_ref"
+        ]
+      },
+      "class": "d",
+      "class_name": "generic_term",
+      "note": "Shares only config terms maxTotalContributions, minTotalContributions; query is ETHCrowdfundBase._processContribution finalization DoS, prior H-04 is ReraiseETHCrowdfund pending votes.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "party-c4",
+      "id": "acc:127-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0017",
+      "shared_identifiers": [
+        "maxtotalcontributions",
+        "mincontribution",
+        "mintotalcontributions"
+      ],
+      "identifier_locations": {
+        "maxtotalcontributions": [
+          "code_ref"
+        ],
+        "mincontribution": [
+          "code_ref",
+          "title"
+        ],
+        "mintotalcontributions": [
+          "code_ref"
+        ]
+      },
+      "class": "d",
+      "class_name": "generic_term",
+      "note": "Shares only maxTotalContributions, minContribution, minTotalContributions; query is processContribution minContribution block, prior H-04 is ReraiseETHCrowdfund pending votes.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "party-c4",
+      "id": "acc:418-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0030",
+      "shared_identifiers": [
+        "igatekeeper",
+        "isallowed",
+        "notallowedbygatekeepererror",
+        "initialethcrowdfund"
+      ],
+      "identifier_locations": {
+        "igatekeeper": [
+          "code_ref"
+        ],
+        "initialethcrowdfund": [
+          "code_ref"
+        ],
+        "isallowed": [
+          "code_ref"
+        ],
+        "notallowedbygatekeepererror": [
+          "code_ref"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "Shares InitialETHCrowdfund and IGatekeeper/isAllowed; query is PartyGovernanceNFT.mint delegation bricking, prior M-09 is gatekeeper checking wrong address.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "party-c4",
+      "id": "dup:233-H/396.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0013",
+      "shared_identifiers": [
+        "_asserthost",
+        "abdicatehost",
+        "hoststatustransferred",
+        "invalidnewhosterror",
+        "numhostsaccepted",
+        "proposalstatus",
+        "partygovernance",
+        "partygovernance.sol"
+      ],
+      "identifier_locations": {
+        "_asserthost": [
+          "code_ref"
+        ],
+        "abdicatehost": [
+          "code_ref"
+        ],
+        "hoststatustransferred": [
+          "code_ref"
+        ],
+        "invalidnewhosterror": [
+          "code_ref"
+        ],
+        "numhostsaccepted": [
+          "code_ref"
+        ],
+        "partygovernance": [
+          "boilerplate"
+        ],
+        "partygovernance.sol": [
+          "boilerplate"
+        ],
+        "proposalstatus": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_asserthost, abdicatehost, hoststatustransferred, invalidnewhosterror, numhostsaccepted) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "party-c4",
+      "id": "dup:340-M/392.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0024",
+      "shared_identifiers": [
+        "batchmetadataupdate",
+        "metadataupdate",
+        "partygovernance"
+      ],
+      "identifier_locations": {
+        "batchmetadataupdate": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "metadataupdate": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "partygovernance": [
+          "boilerplate",
+          "code_ref",
+          "root_cause",
+          "title"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "True duplicate sharing EIP-4906 standard events BatchMetadataUpdate/MetadataUpdate and PartyGovernance for the same non-compliance bug.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "party-c4",
+      "id": "dup:invalid/invalid-551/139.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-1241",
+      "shared_identifiers": [
+        "getvotingpowerat",
+        "signervotingpowerbps",
+        "thresholdbps",
+        "isvalidsignature",
+        "offchainsignaturevalidator"
+      ],
+      "identifier_locations": {
+        "getvotingpowerat": [
+          "code_ref"
+        ],
+        "isvalidsignature": [
+          "code_ref",
+          "title"
+        ],
+        "offchainsignaturevalidator": [
+          "boilerplate",
+          "code_ref",
+          "title"
+        ],
+        "signervotingpowerbps": [
+          "code_ref"
+        ],
+        "thresholdbps": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (getvotingpowerat, signervotingpowerbps, thresholdbps, isvalidsignature, offchainsignaturevalidator) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "wildcat-c4",
+      "id": "acc:049-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0017",
+      "shared_identifiers": [
+        "libstoredinitcode",
+        "wildcatarchcontroller",
+        "wildcatmarket",
+        "libstoredinitcode.sol",
+        "wildcatarchcontroller.sol"
+      ],
+      "identifier_locations": {
+        "libstoredinitcode": [
+          "code_ref"
+        ],
+        "libstoredinitcode.sol": [
+          "code_ref"
+        ],
+        "wildcatarchcontroller": [
+          "code_ref"
+        ],
+        "wildcatarchcontroller.sol": [
+          "code_ref"
+        ],
+        "wildcatmarket": [
+          "code_ref"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "Shares contract/file names LibStoredInitCode(.sol), WildcatArchController(.sol), WildcatMarket; query is EOA role provider restriction, prior M-06 is create2WithStoredInitCode missing revert.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "wildcat-c4",
+      "id": "acc:052-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0017",
+      "shared_identifiers": [
+        "deploymarket",
+        "libstoredinitcode",
+        "wildcatmarket"
+      ],
+      "identifier_locations": {
+        "deploymarket": [
+          "code_ref"
+        ],
+        "libstoredinitcode": [
+          "code_ref"
+        ],
+        "wildcatmarket": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "Shares deployMarket, LibStoredInitCode, WildcatMarket; query is FixedTermLoanHooks blocking lender exit after close, prior M-06 is create2WithStoredInitCode missing revert.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "wildcat-c4",
+      "id": "acc:062-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0016",
+      "shared_identifiers": [
+        "_writestate",
+        "balanceof",
+        "marketstate",
+        "totalassets",
+        "however",
+        "wildcatmarket",
+        "wildcatmarket.sol"
+      ],
+      "identifier_locations": {
+        "_writestate": [
+          "code_ref"
+        ],
+        "balanceof": [
+          "code_ref"
+        ],
+        "however": [
+          "root_cause"
+        ],
+        "marketstate": [
+          "code_ref"
+        ],
+        "totalassets": [
+          "code_ref"
+        ],
+        "wildcatmarket": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "wildcatmarket.sol": [
+          "boilerplate"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch _writeState in WildcatMarket(.sol); query is inconsistency across repay functions, prior M-05 is collectFees() calling _writeState before transfer.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "wildcat-c4",
+      "id": "acc:064-H",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0015",
+      "shared_identifiers": [
+        "mathutils",
+        "queuewithdrawal",
+        "wildcatmarketwithdrawals",
+        "wildcatmarketwithdrawals.sol"
+      ],
+      "identifier_locations": {
+        "mathutils": [
+          "code_ref"
+        ],
+        "queuewithdrawal": [
+          "code_ref"
+        ],
+        "wildcatmarketwithdrawals": [
+          "boilerplate"
+        ],
+        "wildcatmarketwithdrawals.sol": [
+          "boilerplate"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "Shares WildcatMarketWithdrawals(.sol), queueWithdrawal, MathUtils; query is excess user withdrawal failing last withdrawer, prior M-04 is _applyWithdrawalBatchPayment rounding up.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "wildcat-c4",
+      "id": "dup:011-M/026.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0003",
+      "shared_identifiers": [
+        "_handlehooksdata",
+        "_tryvalidateaccess",
+        "_tryvalidateaccessinner",
+        "_tryvalidatecredential",
+        "lenderstatus",
+        "onqueuewithdrawal",
+        "accesscontrolhooks",
+        "marketstate",
+        "accesscontrolhooks.sol",
+        "github.com/code-423n4/2024-08-wildcat/blob/main/src/access/accesscontrolhooks.sol"
+      ],
+      "identifier_locations": {
+        "_handlehooksdata": [
+          "code_ref"
+        ],
+        "_tryvalidateaccess": [
+          "code_ref"
+        ],
+        "_tryvalidateaccessinner": [
+          "code_ref"
+        ],
+        "_tryvalidatecredential": [
+          "code_ref"
+        ],
+        "accesscontrolhooks": [
+          "boilerplate",
+          "code_ref",
+          "title"
+        ],
+        "accesscontrolhooks.sol": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "github.com/code-423n4/2024-08-wildcat/blob/main/src/access/accesscontrolhooks.sol": [
+          "boilerplate"
+        ],
+        "lenderstatus": [
+          "code_ref"
+        ],
+        "marketstate": [
+          "code_ref"
+        ],
+        "onqueuewithdrawal": [
+          "code_ref",
+          "title"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_handlehooksdata, _tryvalidateaccess, _tryvalidateaccessinner, _tryvalidatecredential, lenderstatus) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "wildcat-c4",
+      "id": "dup:057-M/010.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0014",
+      "shared_identifiers": [
+        "_grantrole",
+        "grantrole"
+      ],
+      "identifier_locations": {
+        "_grantrole": [
+          "code_ref"
+        ],
+        "grantrole": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_grantrole, grantrole) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "wildcat-c4",
+      "id": "dup:invalid/invalid-024/102.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0198",
+      "shared_identifiers": [
+        "_tryvalidateaccessinner",
+        "_writelenderstatus",
+        "hookedmarket",
+        "isblockedfromdeposits",
+        "lenderstatus",
+        "notapprovedlender",
+        "nothookedmarket",
+        "ontransfer",
+        "marketstate"
+      ],
+      "identifier_locations": {
+        "_tryvalidateaccessinner": [
+          "code_ref"
+        ],
+        "_writelenderstatus": [
+          "code_ref"
+        ],
+        "hookedmarket": [
+          "code_ref"
+        ],
+        "isblockedfromdeposits": [
+          "code_ref"
+        ],
+        "lenderstatus": [
+          "code_ref"
+        ],
+        "marketstate": [
+          "code_ref"
+        ],
+        "notapprovedlender": [
+          "code_ref"
+        ],
+        "nothookedmarket": [
+          "code_ref"
+        ],
+        "ontransfer": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_tryvalidateaccessinner, _writelenderstatus, hookedmarket, isblockedfromdeposits, lenderstatus) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "wildcat-c4",
+      "id": "dup:invalid/invalid-067/007.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0243",
+      "shared_identifiers": [
+        "_deploymarket",
+        "deploymarket",
+        "disablehookstemplate",
+        "hooksaddress",
+        "hooksinstancenotfound",
+        "hookstemplate",
+        "isregisteredborrower",
+        "iwildcatarchcontroller",
+        "notapprovedborrower",
+        "deploymarketinputs"
+      ],
+      "identifier_locations": {
+        "_deploymarket": [
+          "code_ref"
+        ],
+        "deploymarket": [
+          "code_ref",
+          "root_cause"
+        ],
+        "deploymarketinputs": [
+          "code_ref"
+        ],
+        "disablehookstemplate": [
+          "code_ref"
+        ],
+        "hooksaddress": [
+          "code_ref"
+        ],
+        "hooksinstancenotfound": [
+          "code_ref"
+        ],
+        "hookstemplate": [
+          "code_ref"
+        ],
+        "isregisteredborrower": [
+          "code_ref"
+        ],
+        "iwildcatarchcontroller": [
+          "code_ref"
+        ],
+        "notapprovedborrower": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_deploymarket, deploymarket, disablehookstemplate, hooksaddress, hooksinstancenotfound) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "acc:005-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0003",
+      "shared_identifiers": [
+        "_claim",
+        "claimprize",
+        "claimprizes",
+        "prizepool",
+        "claimer.sol"
+      ],
+      "identifier_locations": {
+        "_claim": [
+          "code_ref"
+        ],
+        "claimer.sol": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "claimprize": [
+          "code_ref"
+        ],
+        "claimprizes": [
+          "code_ref"
+        ],
+        "prizepool": [
+          "boilerplate",
+          "code_ref"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch _claim/claimPrize/claimPrizes in Claimer.sol; query is claimers receiving less feePerClaim on partial/reverting claims, prior M-01 is winner stealing claimer fees.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "acc:011-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0009",
+      "shared_identifiers": [
+        "_withdraw",
+        "previewwithdraw",
+        "prizevault",
+        "prizevault.sol"
+      ],
+      "identifier_locations": {
+        "_withdraw": [
+          "code_ref"
+        ],
+        "previewwithdraw": [
+          "code_ref",
+          "root_cause"
+        ],
+        "prizevault": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "prizevault.sol": [
+          "boilerplate"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch _withdraw/previewWithdraw in PrizeVault(.sol); query is previewWithdraw+redeem breaking withdrawals, prior M-06 is missing transfer check locking funds.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "acc:012-H",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0003",
+      "shared_identifiers": [
+        "claimprize",
+        "prizepool"
+      ],
+      "identifier_locations": {
+        "claimprize": [
+          "code_ref"
+        ],
+        "prizepool": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch claimPrize in PrizePool; query is low-reserve prize claim race condition, prior M-01 is winner stealing claimer fees.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "acc:016-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0003",
+      "shared_identifiers": [
+        "beforeclaimprize",
+        "claimprize",
+        "hook_gas",
+        "claimable.sol"
+      ],
+      "identifier_locations": {
+        "beforeclaimprize": [
+          "code_ref"
+        ],
+        "claimable.sol": [
+          "boilerplate"
+        ],
+        "claimprize": [
+          "code_ref"
+        ],
+        "hook_gas": [
+          "code_ref"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch beforeClaimPrize/claimPrize in Claimable.sol; query is hardcoded HOOK_GAS across chains, prior M-01 is winner stealing claimer fees.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "acc:018-H",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0003",
+      "shared_identifiers": [
+        "claimprize",
+        "prizepool"
+      ],
+      "identifier_locations": {
+        "claimprize": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "prizepool": [
+          "boilerplate",
+          "code_ref"
+        ]
+      },
+      "class": "a",
+      "class_name": "same_function_different_bug",
+      "note": "Both touch claimPrize in PrizePool; query is claiming prizes after shutdown, prior M-01 is winner stealing claimer fees.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "acc:025-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0007",
+      "shared_identifiers": [
+        "balanceof",
+        "muldiv",
+        "totaldebt",
+        "prizevault"
+      ],
+      "identifier_locations": {
+        "balanceof": [
+          "code_ref"
+        ],
+        "muldiv": [
+          "code_ref"
+        ],
+        "prizevault": [
+          "boilerplate",
+          "root_cause"
+        ],
+        "totaldebt": [
+          "code_ref"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "Shares standard/library symbols balanceOf, mulDiv plus totalDebt/PrizeVault; query is TpdaLiquidationPair._computePrice jump, prior item-0007 is PrizeVault withdraw/redeem.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "acc:026-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0007",
+      "shared_identifiers": [
+        "balanceof",
+        "muldiv",
+        "totaldebt",
+        "prizevault"
+      ],
+      "identifier_locations": {
+        "balanceof": [
+          "code_ref"
+        ],
+        "muldiv": [
+          "code_ref"
+        ],
+        "prizevault": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "totaldebt": [
+          "code_ref"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "Shares balanceOf, mulDiv plus totalDebt/PrizeVault; query is TpdaLiquidationPair.swapExactAmountOut DoS, prior item-0007 is PrizeVault withdraw/redeem.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "acc:034-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0003",
+      "shared_identifiers": [
+        "claimprize",
+        "prizepool"
+      ],
+      "identifier_locations": {
+        "claimprize": [
+          "code_ref"
+        ],
+        "prizepool": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "c",
+      "class_name": "contract_or_file_only",
+      "note": "Shares PrizePool contract and passing mention of claimPrize; query is getVaultPortion erased _startDrawIdInclusive, prior M-01 is Claimer fee theft.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "acc:037-M",
+      "kind": "false_alarm",
+      "rank1_match_id": "item-0007",
+      "shared_identifiers": [
+        "muldiv",
+        "totaldebt",
+        "prizevault"
+      ],
+      "identifier_locations": {
+        "muldiv": [
+          "code_ref"
+        ],
+        "prizevault": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "totaldebt": [
+          "code_ref"
+        ]
+      },
+      "class": "b",
+      "class_name": "shared_library_symbol",
+      "note": "Shares library mulDiv plus totalDebt/PrizeVault; query is maxRedeem ERC-4626 division by zero, prior item-0007 is PrizeVault withdraw/redeem.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "dup:002-M/117.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0011",
+      "shared_identifiers": [
+        "_computeelapsedtime",
+        "canstartdraw",
+        "drawclosesat",
+        "drawmanager",
+        "drawmanager.sol"
+      ],
+      "identifier_locations": {
+        "_computeelapsedtime": [
+          "code_ref"
+        ],
+        "canstartdraw": [
+          "code_ref"
+        ],
+        "drawclosesat": [
+          "code_ref"
+        ],
+        "drawmanager": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "drawmanager.sol": [
+          "boilerplate",
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_computeelapsedtime, canstartdraw, drawclosesat, drawmanager, drawmanager.sol) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "dup:010-M/013.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0057",
+      "shared_identifiers": [
+        "_getvaultshares",
+        "computerangestartdrawidinclusive",
+        "computeshutdownportion",
+        "getshutdowndrawid",
+        "grandprizeperioddraws",
+        "shutdownbalanceof",
+        "shutdownportion",
+        "prizepool",
+        "prizepool.sol"
+      ],
+      "identifier_locations": {
+        "_getvaultshares": [
+          "code_ref"
+        ],
+        "computerangestartdrawidinclusive": [
+          "code_ref"
+        ],
+        "computeshutdownportion": [
+          "code_ref"
+        ],
+        "getshutdowndrawid": [
+          "code_ref"
+        ],
+        "grandprizeperioddraws": [
+          "code_ref"
+        ],
+        "prizepool": [
+          "boilerplate",
+          "root_cause"
+        ],
+        "prizepool.sol": [
+          "boilerplate",
+          "root_cause"
+        ],
+        "shutdownbalanceof": [
+          "code_ref"
+        ],
+        "shutdownportion": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_getvaultshares, computerangestartdrawidinclusive, computeshutdownportion, getshutdowndrawid, grandprizeperioddraws) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "dup:011-M/014.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0061",
+      "shared_identifiers": [
+        "_latentassets",
+        "_withdraw",
+        "_yieldvaultshares",
+        "previewwithdraw",
+        "yieldvault.previewwithdraw",
+        "prizevault"
+      ],
+      "identifier_locations": {
+        "_latentassets": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "_withdraw": [
+          "code_ref"
+        ],
+        "_yieldvaultshares": [
+          "code_ref"
+        ],
+        "previewwithdraw": [
+          "code_ref"
+        ],
+        "prizevault": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "yieldvault.previewwithdraw": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_latentassets, _withdraw, _yieldvaultshares, previewwithdraw, yieldvault.previewwithdraw) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "dup:012-H/071.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0072",
+      "shared_identifiers": [
+        "asserteq",
+        "awarddraw",
+        "claimprize",
+        "encodewithselector",
+        "expectrevert",
+        "insufficientliquidity",
+        "iswinner",
+        "makeaddr",
+        "mocktwabforuser",
+        "mocktwabtotalsupply",
+        "tieredliquiditydistributor",
+        "prizepool",
+        "prizepool.t.sol",
+        "src/abstract/tieredliquiditydistributor.sol",
+        "tieredliquiditydistributor.sol"
+      ],
+      "identifier_locations": {
+        "asserteq": [
+          "code_ref"
+        ],
+        "awarddraw": [
+          "code_ref"
+        ],
+        "claimprize": [
+          "code_ref"
+        ],
+        "encodewithselector": [
+          "code_ref"
+        ],
+        "expectrevert": [
+          "code_ref"
+        ],
+        "insufficientliquidity": [
+          "code_ref"
+        ],
+        "iswinner": [
+          "code_ref"
+        ],
+        "makeaddr": [
+          "code_ref"
+        ],
+        "mocktwabforuser": [
+          "code_ref"
+        ],
+        "mocktwabtotalsupply": [
+          "code_ref"
+        ],
+        "prizepool": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "prizepool.t.sol": [
+          "code_ref"
+        ],
+        "src/abstract/tieredliquiditydistributor.sol": [
+          "code_ref"
+        ],
+        "tieredliquiditydistributor": [
+          "code_ref"
+        ],
+        "tieredliquiditydistributor.sol": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (asserteq, awarddraw, claimprize, encodewithselector, expectrevert) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "dup:013-M/012.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0076",
+      "shared_identifiers": [
+        "accountedbalance",
+        "balanceof",
+        "contributiongtdeltabalance",
+        "getopendrawid",
+        "contributeprizetokens",
+        "prizepool"
+      ],
+      "identifier_locations": {
+        "accountedbalance": [
+          "code_ref"
+        ],
+        "balanceof": [
+          "code_ref"
+        ],
+        "contributeprizetokens": [
+          "code_ref"
+        ],
+        "contributiongtdeltabalance": [
+          "code_ref"
+        ],
+        "getopendrawid": [
+          "code_ref"
+        ],
+        "prizepool": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (accountedbalance, balanceof, contributiongtdeltabalance, getopendrawid, contributeprizetokens) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "dup:invalid/invalid-002/003.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0419",
+      "shared_identifiers": [
+        "drawmanageralreadyset",
+        "onlycreator",
+        "setdrawmanager"
+      ],
+      "identifier_locations": {
+        "drawmanageralreadyset": [
+          "code_ref"
+        ],
+        "onlycreator": [
+          "code_ref"
+        ],
+        "setdrawmanager": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (drawmanageralreadyset, onlycreator, setdrawmanager) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "dup:invalid/invalid-003/031.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0425",
+      "shared_identifiers": [
+        "_accrueyield",
+        "_simulateloss",
+        "accrueyield",
+        "aftersetup",
+        "assertapproxeqabs",
+        "asserteq",
+        "assertge",
+        "assertgt",
+        "assertlt",
+        "availableyieldbalance",
+        "balanceof",
+        "baseintegration",
+        "beforesetup",
+        "checkignoreloss",
+        "checkignoreyield",
+        "claimerset",
+        "claimyieldfeeshares",
+        "console",
+        "dealassets",
+        "deposit",
+        "erc20permitmock",
+        "expectrevert",
+        "liquidatablebalanceof",
+        "liquidationpairset",
+        "makeaddrandkey",
+        "maxdeal",
+        "mockcontribute",
+        "pooltogether",
+        "prizepoolmock",
+        "prizevaultwrapper",
+        "setliquidationpair",
+        "setup",
+        "setupfork",
+        "setupunderlyingasset",
+        "setupyieldvault",
+        "simulateloss",
+        "sponsor",
+        "startprank",
+        "stopprank",
+        "testassetliquidation",
+        "testassetprecisionmeetsminimum",
+        "testassetroundingerrormanipulationcost",
+        "testdeposit",
+        "testmultideposit",
+        "testmultidepositwithyieldaccrual",
+        "testnoliquidationwhenlossy",
+        "testwithdraw",
+        "testwithdrawallusers",
+        "testwithdrawalluserswhilelossy",
+        "testwithdrawwithyieldaccrual",
+        "totaldebt",
+        "totalpreciseassets",
+        "totalsupply",
+        "transfer",
+        "transfertokensout",
+        "transferyieldout",
+        "twabcontroller",
+        "yieldfeepercentageset",
+        "yieldfeerecipientset",
+        "yieldvault",
+        "prizepool",
+        "prizevault",
+        "2024-05-pooltogether/pt-v5-vault/test/integration/baseintegration.t.sol",
+        "</details>",
+        "baseintegration.t.sol",
+        "console.sol",
+        "console2.sol",
+        "contracts/mock/erc20permitmock.sol",
+        "contracts/mock/prizepoolmock.sol",
+        "contracts/mock/yieldvault.sol",
+        "contracts/utility/permit.sol",
+        "contracts/wrapper/prizevaultwrapper.sol",
+        "erc20permitmock.sol",
+        "erc4626.sol",
+        "forge-std/console.sol",
+        "forge-std/console2.sol",
+        "forge-std/test.sol",
+        "openzeppelin/token/erc20/extensions/erc4626.sol",
+        "permit.sol",
+        "prizepool.sol",
+        "prizepoolmock.sol",
+        "prizevaultwrapper.sol",
+        "pt-v5-prize-pool/prizepool.sol",
+        "pt-v5-twab-controller/twabcontroller.sol",
+        "test.sol",
+        "twabcontroller.sol",
+        "yieldvault.sol"
+      ],
+      "identifier_locations": {
+        "2024-05-pooltogether/pt-v5-vault/test/integration/baseintegration.t.sol": [
+          "root_cause"
+        ],
+        "</details>": [
+          "root_cause"
+        ],
+        "_accrueyield": [
+          "code_ref"
+        ],
+        "_simulateloss": [
+          "code_ref"
+        ],
+        "accrueyield": [
+          "code_ref"
+        ],
+        "aftersetup": [
+          "code_ref"
+        ],
+        "assertapproxeqabs": [
+          "code_ref"
+        ],
+        "asserteq": [
+          "code_ref"
+        ],
+        "assertge": [
+          "code_ref"
+        ],
+        "assertgt": [
+          "code_ref"
+        ],
+        "assertlt": [
+          "code_ref"
+        ],
+        "availableyieldbalance": [
+          "code_ref"
+        ],
+        "balanceof": [
+          "code_ref"
+        ],
+        "baseintegration": [
+          "code_ref",
+          "root_cause"
+        ],
+        "baseintegration.t.sol": [
+          "code_ref",
+          "root_cause"
+        ],
+        "beforesetup": [
+          "code_ref"
+        ],
+        "checkignoreloss": [
+          "code_ref"
+        ],
+        "checkignoreyield": [
+          "code_ref"
+        ],
+        "claimerset": [
+          "code_ref"
+        ],
+        "claimyieldfeeshares": [
+          "code_ref"
+        ],
+        "console": [
+          "code_ref",
+          "root_cause"
+        ],
+        "console.sol": [
+          "code_ref"
+        ],
+        "console2.sol": [
+          "code_ref"
+        ],
+        "contracts/mock/erc20permitmock.sol": [
+          "code_ref"
+        ],
+        "contracts/mock/prizepoolmock.sol": [
+          "code_ref"
+        ],
+        "contracts/mock/yieldvault.sol": [
+          "code_ref"
+        ],
+        "contracts/utility/permit.sol": [
+          "code_ref"
+        ],
+        "contracts/wrapper/prizevaultwrapper.sol": [
+          "code_ref"
+        ],
+        "dealassets": [
+          "code_ref"
+        ],
+        "deposit": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "erc20permitmock": [
+          "code_ref"
+        ],
+        "erc20permitmock.sol": [
+          "code_ref"
+        ],
+        "erc4626.sol": [
+          "code_ref"
+        ],
+        "expectrevert": [
+          "code_ref"
+        ],
+        "forge-std/console.sol": [
+          "code_ref"
+        ],
+        "forge-std/console2.sol": [
+          "code_ref"
+        ],
+        "forge-std/test.sol": [
+          "code_ref"
+        ],
+        "liquidatablebalanceof": [
+          "code_ref"
+        ],
+        "liquidationpairset": [
+          "code_ref"
+        ],
+        "makeaddrandkey": [
+          "code_ref"
+        ],
+        "maxdeal": [
+          "code_ref"
+        ],
+        "mockcontribute": [
+          "code_ref"
+        ],
+        "openzeppelin/token/erc20/extensions/erc4626.sol": [
+          "code_ref"
+        ],
+        "permit.sol": [
+          "code_ref"
+        ],
+        "pooltogether": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "prizepool": [
+          "code_ref"
+        ],
+        "prizepool.sol": [
+          "code_ref"
+        ],
+        "prizepoolmock": [
+          "code_ref"
+        ],
+        "prizepoolmock.sol": [
+          "code_ref"
+        ],
+        "prizevault": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "prizevaultwrapper": [
+          "code_ref"
+        ],
+        "prizevaultwrapper.sol": [
+          "code_ref"
+        ],
+        "pt-v5-prize-pool/prizepool.sol": [
+          "code_ref"
+        ],
+        "pt-v5-twab-controller/twabcontroller.sol": [
+          "code_ref"
+        ],
+        "setliquidationpair": [
+          "code_ref"
+        ],
+        "setup": [
+          "code_ref"
+        ],
+        "setupfork": [
+          "code_ref"
+        ],
+        "setupunderlyingasset": [
+          "code_ref"
+        ],
+        "setupyieldvault": [
+          "code_ref"
+        ],
+        "simulateloss": [
+          "code_ref"
+        ],
+        "sponsor": [
+          "code_ref"
+        ],
+        "startprank": [
+          "code_ref"
+        ],
+        "stopprank": [
+          "code_ref"
+        ],
+        "test.sol": [
+          "code_ref"
+        ],
+        "testassetliquidation": [
+          "code_ref"
+        ],
+        "testassetprecisionmeetsminimum": [
+          "code_ref"
+        ],
+        "testassetroundingerrormanipulationcost": [
+          "code_ref"
+        ],
+        "testdeposit": [
+          "code_ref"
+        ],
+        "testmultideposit": [
+          "code_ref"
+        ],
+        "testmultidepositwithyieldaccrual": [
+          "code_ref"
+        ],
+        "testnoliquidationwhenlossy": [
+          "code_ref"
+        ],
+        "testwithdraw": [
+          "code_ref"
+        ],
+        "testwithdrawallusers": [
+          "code_ref"
+        ],
+        "testwithdrawalluserswhilelossy": [
+          "code_ref"
+        ],
+        "testwithdrawwithyieldaccrual": [
+          "code_ref"
+        ],
+        "totaldebt": [
+          "code_ref"
+        ],
+        "totalpreciseassets": [
+          "code_ref"
+        ],
+        "totalsupply": [
+          "code_ref",
+          "root_cause"
+        ],
+        "transfer": [
+          "code_ref",
+          "root_cause"
+        ],
+        "transfertokensout": [
+          "code_ref"
+        ],
+        "transferyieldout": [
+          "code_ref"
+        ],
+        "twabcontroller": [
+          "code_ref"
+        ],
+        "twabcontroller.sol": [
+          "code_ref"
+        ],
+        "yieldfeepercentageset": [
+          "code_ref"
+        ],
+        "yieldfeerecipientset": [
+          "code_ref"
+        ],
+        "yieldvault": [
+          "code_ref"
+        ],
+        "yieldvault.sol": [
+          "code_ref"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_accrueyield, _simulateloss, accrueyield, aftersetup, assertapproxeqabs) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "dup:invalid/invalid-007/051.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0450",
+      "shared_identifiers": [
+        "_accrueyield",
+        "_converttoassets",
+        "_converttoshares",
+        "_simulateloss",
+        "accrueyield",
+        "aftersetup",
+        "assertapproxeqabs",
+        "asserteq",
+        "assertge",
+        "assertgt",
+        "assertlt",
+        "availableyieldbalance",
+        "balanceof",
+        "baseintegration",
+        "beforesetup",
+        "checkignoreloss",
+        "checkignoreyield",
+        "claimerset",
+        "claimyieldfeeshares",
+        "dealassets",
+        "deposit",
+        "erc20permitmock",
+        "erc4626mock",
+        "expectrevert",
+        "liquidatablebalanceof",
+        "liquidationpairset",
+        "makeaddrandkey",
+        "maxdeal",
+        "mockcontribute",
+        "muldiv",
+        "openzeppelin",
+        "pooltogether",
+        "previewredeem",
+        "prizepoolmock",
+        "prizetokens",
+        "prizevaultwrapper",
+        "setliquidationpair",
+        "setup",
+        "setupfork",
+        "setupunderlyingasset",
+        "setupyieldvault",
+        "simulateloss",
+        "sponsor",
+        "startprank",
+        "stopprank",
+        "testassetliquidation",
+        "testassetprecisionmeetsminimum",
+        "testassetroundingerrormanipulationcost",
+        "testdeposit",
+        "testmultideposit",
+        "testmultidepositwithyieldaccrual",
+        "testnoliquidationwhenlossy",
+        "testwithdraw",
+        "testwithdrawallusers",
+        "testwithdrawalluserswhilelossy",
+        "testwithdrawwithyieldaccrual",
+        "totalassets",
+        "totaldebt",
+        "totalpreciseassets",
+        "totalsupply",
+        "transfer",
+        "transfertokensout",
+        "transferyieldout",
+        "twabcontroller",
+        "yieldfeepercentageset",
+        "yieldfeerecipientset",
+        "yieldvault",
+        "prizepool",
+        "prizevault",
+        "2024-05-pooltogether/pt-v5-vault/test/contracts/mock/yieldvault.sol",
+        "2024-05-pooltogether/pt-v5-vault/test/integration/baseintegration.t.sol",
+        "baseintegration.t.sol",
+        "console.sol",
+        "console2.sol",
+        "contracts/mock/erc20permitmock.sol",
+        "contracts/mock/prizepoolmock.sol",
+        "contracts/mock/yieldvault.sol",
+        "contracts/utility/permit.sol",
+        "contracts/wrapper/prizevaultwrapper.sol",
+        "erc20permitmock.sol",
+        "erc4626.sol",
+        "erc4626mock.sol",
+        "forge-std/console.sol",
+        "forge-std/console2.sol",
+        "forge-std/test.sol",
+        "github.com/openzeppelin/openzeppelin-contracts/blob/eedca5d873a559140d79cc7ec674d0e28b2b6ebd/contracts/token/erc20/extensions/erc4626.sol",
+        "math.sol",
+        "openzeppelin/mocks/erc4626mock.sol",
+        "openzeppelin/token/erc20/extensions/erc4626.sol",
+        "openzeppelin/utils/math/math.sol",
+        "permit.sol",
+        "prizepool.sol",
+        "prizepoolmock.sol",
+        "prizevaultwrapper.sol",
+        "pt-v5-prize-pool/prizepool.sol",
+        "pt-v5-twab-controller/twabcontroller.sol",
+        "test.sol",
+        "twabcontroller.sol",
+        "yieldvault.sol"
+      ],
+      "identifier_locations": {
+        "2024-05-pooltogether/pt-v5-vault/test/contracts/mock/yieldvault.sol": [
+          "root_cause"
+        ],
+        "2024-05-pooltogether/pt-v5-vault/test/integration/baseintegration.t.sol": [
+          "root_cause"
+        ],
+        "_accrueyield": [
+          "code_ref"
+        ],
+        "_converttoassets": [
+          "code_ref"
+        ],
+        "_converttoshares": [
+          "code_ref"
+        ],
+        "_simulateloss": [
+          "code_ref"
+        ],
+        "accrueyield": [
+          "code_ref"
+        ],
+        "aftersetup": [
+          "code_ref"
+        ],
+        "assertapproxeqabs": [
+          "code_ref"
+        ],
+        "asserteq": [
+          "code_ref"
+        ],
+        "assertge": [
+          "code_ref"
+        ],
+        "assertgt": [
+          "code_ref"
+        ],
+        "assertlt": [
+          "code_ref"
+        ],
+        "availableyieldbalance": [
+          "code_ref"
+        ],
+        "balanceof": [
+          "code_ref"
+        ],
+        "baseintegration": [
+          "code_ref",
+          "root_cause"
+        ],
+        "baseintegration.t.sol": [
+          "code_ref",
+          "root_cause"
+        ],
+        "beforesetup": [
+          "code_ref"
+        ],
+        "checkignoreloss": [
+          "code_ref"
+        ],
+        "checkignoreyield": [
+          "code_ref"
+        ],
+        "claimerset": [
+          "code_ref"
+        ],
+        "claimyieldfeeshares": [
+          "code_ref"
+        ],
+        "console.sol": [
+          "code_ref"
+        ],
+        "console2.sol": [
+          "code_ref"
+        ],
+        "contracts/mock/erc20permitmock.sol": [
+          "code_ref"
+        ],
+        "contracts/mock/prizepoolmock.sol": [
+          "code_ref"
+        ],
+        "contracts/mock/yieldvault.sol": [
+          "code_ref",
+          "root_cause"
+        ],
+        "contracts/utility/permit.sol": [
+          "code_ref"
+        ],
+        "contracts/wrapper/prizevaultwrapper.sol": [
+          "code_ref"
+        ],
+        "dealassets": [
+          "code_ref"
+        ],
+        "deposit": [
+          "code_ref",
+          "root_cause"
+        ],
+        "erc20permitmock": [
+          "code_ref"
+        ],
+        "erc20permitmock.sol": [
+          "code_ref"
+        ],
+        "erc4626.sol": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "erc4626mock": [
+          "code_ref"
+        ],
+        "erc4626mock.sol": [
+          "code_ref"
+        ],
+        "expectrevert": [
+          "code_ref"
+        ],
+        "forge-std/console.sol": [
+          "code_ref"
+        ],
+        "forge-std/console2.sol": [
+          "code_ref"
+        ],
+        "forge-std/test.sol": [
+          "code_ref"
+        ],
+        "github.com/openzeppelin/openzeppelin-contracts/blob/eedca5d873a559140d79cc7ec674d0e28b2b6ebd/contracts/token/erc20/extensions/erc4626.sol": [
+          "boilerplate"
+        ],
+        "liquidatablebalanceof": [
+          "code_ref"
+        ],
+        "liquidationpairset": [
+          "code_ref"
+        ],
+        "makeaddrandkey": [
+          "code_ref"
+        ],
+        "math.sol": [
+          "code_ref"
+        ],
+        "maxdeal": [
+          "code_ref"
+        ],
+        "mockcontribute": [
+          "code_ref"
+        ],
+        "muldiv": [
+          "code_ref"
+        ],
+        "openzeppelin": [
+          "boilerplate",
+          "code_ref"
+        ],
+        "openzeppelin/mocks/erc4626mock.sol": [
+          "code_ref"
+        ],
+        "openzeppelin/token/erc20/extensions/erc4626.sol": [
+          "code_ref"
+        ],
+        "openzeppelin/utils/math/math.sol": [
+          "code_ref"
+        ],
+        "permit.sol": [
+          "code_ref"
+        ],
+        "pooltogether": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "previewredeem": [
+          "code_ref",
+          "root_cause"
+        ],
+        "prizepool": [
+          "code_ref"
+        ],
+        "prizepool.sol": [
+          "code_ref"
+        ],
+        "prizepoolmock": [
+          "code_ref"
+        ],
+        "prizepoolmock.sol": [
+          "code_ref"
+        ],
+        "prizetokens": [
+          "code_ref"
+        ],
+        "prizevault": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "prizevaultwrapper": [
+          "code_ref"
+        ],
+        "prizevaultwrapper.sol": [
+          "code_ref"
+        ],
+        "pt-v5-prize-pool/prizepool.sol": [
+          "code_ref"
+        ],
+        "pt-v5-twab-controller/twabcontroller.sol": [
+          "code_ref"
+        ],
+        "setliquidationpair": [
+          "code_ref"
+        ],
+        "setup": [
+          "code_ref"
+        ],
+        "setupfork": [
+          "code_ref"
+        ],
+        "setupunderlyingasset": [
+          "code_ref"
+        ],
+        "setupyieldvault": [
+          "code_ref"
+        ],
+        "simulateloss": [
+          "code_ref"
+        ],
+        "sponsor": [
+          "code_ref"
+        ],
+        "startprank": [
+          "code_ref"
+        ],
+        "stopprank": [
+          "code_ref"
+        ],
+        "test.sol": [
+          "code_ref"
+        ],
+        "testassetliquidation": [
+          "code_ref"
+        ],
+        "testassetprecisionmeetsminimum": [
+          "code_ref"
+        ],
+        "testassetroundingerrormanipulationcost": [
+          "code_ref"
+        ],
+        "testdeposit": [
+          "code_ref"
+        ],
+        "testmultideposit": [
+          "code_ref"
+        ],
+        "testmultidepositwithyieldaccrual": [
+          "code_ref"
+        ],
+        "testnoliquidationwhenlossy": [
+          "code_ref"
+        ],
+        "testwithdraw": [
+          "code_ref"
+        ],
+        "testwithdrawallusers": [
+          "code_ref"
+        ],
+        "testwithdrawalluserswhilelossy": [
+          "code_ref"
+        ],
+        "testwithdrawwithyieldaccrual": [
+          "code_ref"
+        ],
+        "totalassets": [
+          "code_ref"
+        ],
+        "totaldebt": [
+          "code_ref"
+        ],
+        "totalpreciseassets": [
+          "code_ref"
+        ],
+        "totalsupply": [
+          "code_ref"
+        ],
+        "transfer": [
+          "code_ref"
+        ],
+        "transfertokensout": [
+          "code_ref"
+        ],
+        "transferyieldout": [
+          "code_ref"
+        ],
+        "twabcontroller": [
+          "code_ref"
+        ],
+        "twabcontroller.sol": [
+          "code_ref"
+        ],
+        "yieldfeepercentageset": [
+          "code_ref"
+        ],
+        "yieldfeerecipientset": [
+          "code_ref"
+        ],
+        "yieldvault": [
+          "code_ref",
+          "root_cause"
+        ],
+        "yieldvault.sol": [
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_accrueyield, _converttoassets, _converttoshares, _simulateloss, accrueyield) for the same root cause.",
+      "reader": "ai"
+    },
+    {
+      "corpus": "pooltogether",
+      "id": "dup:invalid/invalid-007/156.md",
+      "kind": "true_dup_rank1",
+      "rank1_match_id": "item-0450",
+      "shared_identifiers": [
+        "_accrueyield",
+        "balanceof",
+        "liquidatablebalanceof",
+        "prizetokens",
+        "startprank",
+        "stopprank",
+        "transfertokensout",
+        "yieldvault",
+        "prizevault"
+      ],
+      "identifier_locations": {
+        "_accrueyield": [
+          "code_ref"
+        ],
+        "balanceof": [
+          "code_ref"
+        ],
+        "liquidatablebalanceof": [
+          "code_ref"
+        ],
+        "prizetokens": [
+          "code_ref"
+        ],
+        "prizevault": [
+          "boilerplate",
+          "code_ref",
+          "root_cause"
+        ],
+        "startprank": [
+          "code_ref"
+        ],
+        "stopprank": [
+          "code_ref"
+        ],
+        "transfertokensout": [
+          "code_ref"
+        ],
+        "yieldvault": [
+          "code_ref",
+          "root_cause"
+        ]
+      },
+      "class": "f",
+      "class_name": "other",
+      "note": "same_function_same_bug: True duplicate sharing protocol-specific function/logic identifiers (_accrueyield, balanceof, liquidatablebalanceof, prizetokens, startprank) for the same root cause.",
+      "reader": "ai"
+    }
+  ]
+}
