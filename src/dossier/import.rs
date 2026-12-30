@@ -2802,4 +2802,53 @@ mod tests {
         let audit = |n| extract_audit(&format!("## Overview\n{}\n", body(n)), "s", "t").len();
         assert_eq!((audit(19), audit(20)), (0, 1));
     }
+
+    #[test]
+    fn find_one_and_collect_saved_pages_propagate_non_not_found_errors() {
+        let file = std::env::temp_dir().join(format!(
+            "priorart-not-a-dir-{}.txt",
+            std::process::id()
+        ));
+        fs::write(&file, "x").unwrap();
+        let mut notes = Vec::new();
+        assert!(find_one(&file, &["scope.md"], &mut notes).is_err());
+        assert!(collect_saved_pages(&file, &mut notes).is_err());
+        let _ = fs::remove_file(&file);
+    }
+
+    #[test]
+    fn page_of_quote_maps_quote_on_first_page_when_later_pages_exist() {
+        let lines = vec![
+            Line { text: "alpha beta".into(), page: 1, attached: false },
+            Line { text: "gamma delta".into(), page: 2, attached: false },
+        ];
+        assert_eq!(page_of_quote(&lines, "alpha beta"), Some(1));
+        assert_eq!(page_of_quote(&lines, "gamma delta"), Some(2));
+    }
+
+    #[test]
+    fn program_sections_keeps_level_two_heading_under_level_one_scope() {
+        let lines = vec![
+            Line { text: "# Scope".into(), page: 1, attached: false },
+            Line { text: "## Notes".into(), page: 1, attached: false },
+            Line { text: "body line".into(), page: 1, attached: false },
+        ];
+        let secs = program_sections(&lines);
+        assert_eq!(
+            secs.last().and_then(|s| s.section.heading.as_deref()),
+            Some("Notes")
+        );
+    }
+
+    #[test]
+    fn paragraphs_trims_attached_heading_hashes_into_line_text() {
+        let lines = vec![Line {
+            text: "## Attached heading".into(),
+            page: 1,
+            attached: true,
+        }];
+        let paras = paragraphs(&lines);
+        assert_eq!(paras.len(), 1);
+        assert_eq!(paras[0][0].text, "Attached heading");
+    }
 }
