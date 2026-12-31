@@ -1,6 +1,7 @@
 # priorart
 
 [![KhomDev/priorart MCP server](https://glama.ai/mcp/servers/KhomDev/priorart/badges/score.svg)](https://glama.ai/mcp/servers/KhomDev/priorart)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-khomdev-priorart-521e3285/badge.svg)](https://www.tensorblock.co/mcp/servers/github-khomdev-priorart-521e3285)
 
 **Has this audit finding been found before, is it excluded, and can it be paid?**
 
