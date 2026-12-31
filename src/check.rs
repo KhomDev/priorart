@@ -12,10 +12,31 @@ pub fn build(
     dossier: &Dossier,
     top_k: usize,
 ) -> CheckReport {
+    build_with_min_shared(
+        finding_path,
+        finding_text,
+        finding_sha256,
+        dossier_path,
+        dossier,
+        top_k,
+        matching::MIN_SHARED_IDENTIFIERS,
+    )
+}
+
+pub fn build_with_min_shared(
+    finding_path: &Path,
+    finding_text: &str,
+    finding_sha256: &str,
+    dossier_path: &Path,
+    dossier: &Dossier,
+    top_k: usize,
+    min_shared: usize,
+) -> CheckReport {
     let profile = matching::Profile::from_text(finding_text);
     let claimed = matching::claimed_severity(finding_text);
     let mechanism = matching::mechanism_of(finding_text);
-    let ranked = matching::rank_with_profile(&dossier.items, &profile, top_k);
+    let ranked =
+        matching::rank_with_profile_min_shared(&dossier.items, &profile, top_k, min_shared);
     let prior_art = gates::prior_art(dossier, &ranked);
     let exclusions = gates::exclusions(dossier, finding_text);
     let payout = gates::payout(dossier, claimed);

@@ -1029,4 +1029,26 @@ mod tests {
         assert_eq!(out[0].path, "scope.md");
         assert_eq!(out[0].shared_identifiers, vec!["withdraw".to_string()]);
     }
+
+    #[test]
+    fn scope_evidence_lines_does_not_repeat_no_trace_when_excluded_is_present() {
+        let ev = ScopeEvidence {
+            scope_entries: 1,
+            inside: Vec::new(),
+            outside: Vec::new(),
+            excluded: vec!["src/Mock.sol is excluded".to_string()],
+        };
+        assert_eq!(ev.lines(), vec!["src/Mock.sol is excluded".to_string()]);
+    }
+
+    #[test]
+    fn named_targets_filters_single_slash_and_non_paths() {
+        assert!(named_targets("/").is_empty());
+        assert!(named_targets("plain words only").is_empty());
+        assert_eq!(named_targets("Vault.sol"), vec!["Vault.sol".to_string()]);
+        assert_eq!(
+            named_targets("src/Vault.sol"),
+            vec!["src/Vault.sol".to_string()]
+        );
+    }
 }

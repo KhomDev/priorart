@@ -638,6 +638,16 @@ pub fn rank(items: &[Item], finding_text: &str, top_k: usize) -> Vec<Ranked> {
 }
 
 pub fn rank_with_profile(items: &[Item], mine: &Profile, top_k: usize) -> Vec<Ranked> {
+    rank_with_profile_min_shared(items, mine, top_k, MIN_SHARED_IDENTIFIERS)
+}
+
+pub fn rank_with_profile_min_shared(
+    items: &[Item],
+    mine: &Profile,
+    top_k: usize,
+    min_shared: usize,
+) -> Vec<Ranked> {
+    let min_shared = min_shared.max(MIN_SHARED_IDENTIFIERS);
     if mine.symbols.len() < MIN_SHARED_IDENTIFIERS {
         return Vec::new();
     }
@@ -693,6 +703,9 @@ pub fn rank_with_profile(items: &[Item], mine: &Profile, top_k: usize) -> Vec<Ra
                 .cloned(),
         );
         shared.extend(shared_paths.iter().cloned());
+        if shared.len() < min_shared {
+            continue;
+        }
         rows.push(Ranked {
             index,
             shared_symbols: shared_symbols.len(),
@@ -1419,5 +1432,39 @@ mod tests {
         assert!(!negated_near("\u{e9}", 1, 2));
         assert!(!negated_near("\u{e9}", 0, 1));
         assert!(!negated_near("ab", 3, 3));
+    }
+
+    #[test]
+    fn min_shared_filters_by_total_shared_identifiers_without_dropping_baseline() {
+        let items = vec![
+            item("two", "Calls alpha_a and beta_a."),
+            item("three", "Calls alpha_b, beta_b and gamma_b."),
+            item(
+                "four-with-path",
+                "Calls alpha_c, beta_c, gamma_c in src/VaultCore.sol.",
+            ),
+            item(
+                "four-symbols",
+                "Calls alpha_d, beta_d, gamma_d and delta_d.",
+            ),
+        ];
+        let finding = "Bug in alpha_a, beta_a, alpha_b, beta_b, gamma_b, alpha_c, beta_c, gamma_c, alpha_d, beta_d, gamma_d, delta_d at src/VaultCore.sol";
+        let profile = Profile::from_text(finding);
+
+        let base = rank_with_profile(&items, &profile, 5);
+        assert_eq!(base.len(), 4);
+        assert_eq!(
+            rank_with_profile_min_shared(&items, &profile, 5, MIN_SHARED_IDENTIFIERS).len(),
+            4
+        );
+
+        let filtered = rank_with_profile_min_shared(&items, &profile, 5, 4);
+        let ids: Vec<&str> = filtered
+            .iter()
+            .map(|r| items[r.index].id.as_str())
+            .collect();
+        assert_eq!(ids.len(), 2, "{ids:?}");
+        assert!(ids.contains(&"four-with-path"));
+        assert!(ids.contains(&"four-symbols"));
     }
 }

@@ -866,3 +866,118 @@ fn a_pdftotext_that_floods_its_output_is_killed_and_the_build_goes_on() {
     assert!(!combined.to_lowercase().contains("panicked"), "{combined}");
     assert!(combined.contains("source(s) indexed"), "{combined}");
 }
+
+#[test]
+fn check_min_shared_flag_and_env_filter_matches_and_validate_input() {
+    let tmp = TempDir::new("min-shared");
+    tmp.write(
+        "program/audits/prior.md",
+        "# H-01 Two symbols\n\nCalls alpha_one and beta_two in settle.\n\n# H-02 Four symbols\n\nCalls alpha_one, beta_two, gamma_three and delta_four.\n",
+    );
+    let dossier = tmp.join("program.dossier");
+    let b = run(&[
+        "build",
+        tmp.join("program").to_str().unwrap(),
+        "--out",
+        dossier.to_str().unwrap(),
+    ]);
+    assert_eq!(b.code, 0, "{}", b.stderr);
+
+    let finding = tmp.write(
+        "finding.md",
+        "# Finding\n\nBug in alpha_one, beta_two, gamma_three and delta_four.\n",
+    );
+
+    // Default (baseline = 2): both prior items match.
+    let base = run(&[
+        "check",
+        finding.to_str().unwrap(),
+        "--dossier",
+        dossier.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(base.code, 0, "{}", base.stderr);
+    let base_v: Value = serde_json::from_str(&base.stdout).unwrap();
+    assert_eq!(base_v["prior_art"].as_array().unwrap().len(), 2);
+
+    // CLI --min-shared 4: only the 4-symbol item matches.
+    let flag = run(&[
+        "check",
+        finding.to_str().unwrap(),
+        "--dossier",
+        dossier.to_str().unwrap(),
+        "--min-shared",
+        "4",
+        "--json",
+    ]);
+    assert_eq!(flag.code, 0, "{}", flag.stderr);
+    let flag_v: Value = serde_json::from_str(&flag.stdout).unwrap();
+    assert_eq!(flag_v["prior_art"].as_array().unwrap().len(), 1);
+
+    // Env PRIORART_CHECK_MIN_SHARED=4: same filtering.
+    let env_out = std::process::Command::new(env!("CARGO_BIN_EXE_priorart"))
+        .args([
+            "check",
+            finding.to_str().unwrap(),
+            "--dossier",
+            dossier.to_str().unwrap(),
+            "--json",
+        ])
+        .env("PRIORART_CHECK_MIN_SHARED", "4")
+        .output()
+        .expect("run priorart");
+    assert_eq!(env_out.status.code(), Some(0));
+    let env_v: Value = serde_json::from_slice(&env_out.stdout).unwrap();
+    assert_eq!(env_v["prior_art"].as_array().unwrap().len(), 1);
+
+    // CLI --min-shared 2 overrides PRIORART_CHECK_MIN_SHARED=4.
+    let ov_out = std::process::Command::new(env!("CARGO_BIN_EXE_priorart"))
+        .args([
+            "check",
+            finding.to_str().unwrap(),
+            "--dossier",
+            dossier.to_str().unwrap(),
+            "--min-shared",
+            "2",
+            "--json",
+        ])
+        .env("PRIORART_CHECK_MIN_SHARED", "4")
+        .output()
+        .expect("run priorart");
+    assert_eq!(ov_out.status.code(), Some(0));
+    let ov_v: Value = serde_json::from_slice(&ov_out.stdout).unwrap();
+    assert_eq!(ov_v["prior_art"].as_array().unwrap().len(), 2);
+
+    // Values below 2 are rejected.
+    let bad = run(&[
+        "check",
+        finding.to_str().unwrap(),
+        "--dossier",
+        dossier.to_str().unwrap(),
+        "--min-shared",
+        "1",
+    ]);
+    assert_ne!(bad.code, 0);
+    assert!(
+        bad.stderr.contains("--min-shared must be at least 2"),
+        "{}",
+        bad.stderr
+    );
+
+    let bad_env = std::process::Command::new(env!("CARGO_BIN_EXE_priorart"))
+        .args([
+            "check",
+            finding.to_str().unwrap(),
+            "--dossier",
+            dossier.to_str().unwrap(),
+        ])
+        .env("PRIORART_CHECK_MIN_SHARED", "abc")
+        .output()
+        .expect("run priorart");
+    assert_ne!(bad_env.status.code(), Some(0));
+    let bad_stderr = String::from_utf8_lossy(&bad_env.stderr);
+    assert!(
+        bad_stderr.contains("PRIORART_CHECK_MIN_SHARED"),
+        "{bad_stderr}"
+    );
+}

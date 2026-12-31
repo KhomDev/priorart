@@ -37,4 +37,8 @@ exclude_re = [
     'src/match/mod\.rs:403:22: replace \+ with \* in clause_negates',
     # A position past the end is never a character boundary, so a later condition is already true.
     'src/match/mod\.rs:(430|431):9: replace \|\| with && in negated_near',
+    # dir was already read by find_one and collect_saved_pages just above, so symlink_metadata(dir/audits) cannot fail with a non-NotFound error without a filesystem race.
+    'src/dossier/import\.rs:166:19: replace match guard e\.kind\(\) == std::io::ErrorKind::NotFound with true in read_program_dir_with',
+    # ancestors is strictly increasing in heading level, so a governing ancestor at above == PROGRAM_SECTION_LEVEL is always the deepest entry with above <= PROGRAM_SECTION_LEVEL; deep_role and the fallback return the same heading.
+    'src/dossier/import\.rs:1313:42: replace > with >= in program_sections',
 ]
