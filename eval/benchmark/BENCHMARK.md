@@ -821,3 +821,37 @@ and Wildcat results are now opened (they were the fresh measurement for 0.3.0
 and are in-sample from this round on), so no fresh priorart evidence remains
 in the workspace. A rule tuned on what is left would be measured in-sample and
 could not support a precision claim.
+
+---
+
+## Dup-Bench FINAL (Round 4 one-shot, 2026-12-31) — **SPENT**
+
+**Status: Dup-Bench FINAL (17 Code4rena contests, 0 Sherlock contests) is now
+SPENT and can no longer serve as a fresh held-out split.**
+
+Pre-registered in `eval/rounds/ROUND4_PREREG.md` (commit `10c068c`) before
+opening any FINAL data, using frozen release binary `priorart 0.2.5`
+(`sha256: ee7b2291c79a2dafb38da189233909595fc56f9dfcf8b0eb1b1b34b420f3625a`,
+source commit `65d7f45`) and `eval/dupbench/measure_final_check.py`. FAR on
+Dup-Bench FINAL is measured leave-one-out per paid-unique primary against all
+other paid-unique primaries in the same contest (`P \ {p}`); duplicate
+recall@5 queries each judged duplicate against the contest's full primaries
+dossier. Zero tool errors, zero skips.
+
+| Threshold | Platform | False alarms (Wilson 95%) | Duplicate recall@5 (Wilson 95%) |
+|---|---|---|---|
+| `min_shared = 2` (baseline) | Pooled (17 C4) | 128/158 = 81.01% [74.19%, 86.36%] | 489/776 = 63.02% [59.56%, 66.34%] |
+| `min_shared = 2` (baseline) | Code4rena (17) | 128/158 = 81.01% [74.19%, 86.36%] | 489/776 = 63.02% [59.56%, 66.34%] |
+| `min_shared = 2` (baseline) | Sherlock (0) | n = 0 (N/A) | n = 0 (N/A) |
+| `min_shared = 4` (candidate) | Pooled (17 C4) | 118/158 = 74.68% [67.37%, 80.82%] | 448/776 = 57.73% [54.23%, 61.16%] |
+| `min_shared = 4` (candidate) | Code4rena (17) | 118/158 = 74.68% [67.37%, 80.82%] | 448/776 = 57.73% [54.23%, 61.16%] |
+| `min_shared = 4` (candidate) | Sherlock (0) | n = 0 (N/A) | n = 0 (N/A) |
+
+**P3 §4 verdict: FAIL [Certain].**
+1. FAR Wilson 95% upper bound `< 30%`: **FAIL** (`80.82%` at `min_shared = 4`).
+2. Duplicate recall@5 within baseline Wilson 95% half-width (`3.39 pp`, floor `59.63%`): **FAIL** (`57.73%`, drop `-5.28 pp`, -41 hits).
+3. Minimum sample size (`>= 60` paid-unique, `>= 100` duplicates): **PASS** (`158` paid-unique, `776` duplicates).
+4. Maintainer approval: owner step outside this run (moot).
+
+The duplicate warning stays **off**, `min_shared = 4` is rejected as a default,
+and the default remains `min_shared = 2`.
