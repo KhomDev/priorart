@@ -2808,10 +2808,28 @@ mod tests {
         let file =
             std::env::temp_dir().join(format!("priorart-not-a-dir-{}.txt", std::process::id()));
         fs::write(&file, "x").unwrap();
+        struct Cleanup(PathBuf);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                let _ = fs::remove_file(&self.0);
+            }
+        }
+        let _cleanup = Cleanup(file.clone());
         let mut notes = Vec::new();
-        assert!(find_one(&file, &["scope.md"], &mut notes).is_err());
-        assert!(collect_saved_pages(&file, &mut notes).is_err());
-        let _ = fs::remove_file(&file);
+        let found = find_one(&file, &["scope.md"], &mut notes);
+        let pages = collect_saved_pages(&file, &mut notes);
+        #[cfg(unix)]
+        {
+            assert!(found.is_err());
+            assert!(pages.is_err());
+        }
+        #[cfg(not(unix))]
+        {
+            // Windows reports a path under a regular file as NotFound, which find_one and collect_saved_pages ignore by design, so the non-NotFound branch can't be triggered this way there.
+            assert_eq!(found, Ok(None));
+            assert_eq!(pages, Ok(Vec::new()));
+            assert!(notes.is_empty());
+        }
     }
 
     #[test]
