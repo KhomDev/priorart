@@ -172,3 +172,17 @@ therefore read as two words; text that follows a closing tag directly
   attachment, which is weak same-codebase evidence.
 - **Rule 5a was written after the swap screen's output was seen.** It only removed candidates and no
   finding was read, but it is a post-hoc rule, and `pairs-swap/SELECTION.md` says so.
+
+## Dup-Bench FINAL is SPENT (2026-12-31)
+
+Dup-Bench FINAL (17 Code4rena contests, 0 Sherlock contests; 158 paid-unique
+primaries, 776 judged duplicates) was opened once on 2026-12-31 under
+`eval/rounds/ROUND4_PREREG.md` (commit `10c068c`) to evaluate `priorart check`
+with `min_shared = 4` against baseline `min_shared = 2` (frozen binary
+`sha256: ee7b2291c79a2dafb38da189233909595fc56f9dfcf8b0eb1b1b34b420f3625a`).
+**Dup-Bench FINAL is now SPENT** and must not be reused as a fresh held-out
+split. The candidate **failed** P3 §4 on both FAR (leave-one-out primary FAR
+`118/158 = 74.68% [67.37%, 80.82%]`, upper bound `80.82% >= 30%`) and duplicate
+recall@5 (`448/776 = 57.73% [54.23%, 61.16%]` vs baseline `489/776 = 63.02%`,
+drop `-5.28 pp` exceeding the `3.39 pp` Wilson half-width). The warning stays
+off and default `min_shared` remains `2`.
