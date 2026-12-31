@@ -980,4 +980,38 @@ fn check_min_shared_flag_and_env_filter_matches_and_validate_input() {
         bad_stderr.contains("PRIORART_CHECK_MIN_SHARED"),
         "{bad_stderr}"
     );
+
+    // Env PRIORART_CHECK_MIN_SHARED=2 is accepted (exact boundary).
+    let env_min = std::process::Command::new(env!("CARGO_BIN_EXE_priorart"))
+        .args([
+            "check",
+            finding.to_str().unwrap(),
+            "--dossier",
+            dossier.to_str().unwrap(),
+            "--json",
+        ])
+        .env("PRIORART_CHECK_MIN_SHARED", "2")
+        .output()
+        .expect("run priorart");
+    assert_eq!(env_min.status.code(), Some(0));
+    let env_min_v: Value = serde_json::from_slice(&env_min.stdout).unwrap();
+    assert_eq!(env_min_v["prior_art"].as_array().unwrap().len(), 2);
+
+    // Env PRIORART_CHECK_MIN_SHARED=1 is rejected (< 2).
+    let env_low = std::process::Command::new(env!("CARGO_BIN_EXE_priorart"))
+        .args([
+            "check",
+            finding.to_str().unwrap(),
+            "--dossier",
+            dossier.to_str().unwrap(),
+        ])
+        .env("PRIORART_CHECK_MIN_SHARED", "1")
+        .output()
+        .expect("run priorart");
+    assert_ne!(env_low.status.code(), Some(0));
+    let env_low_stderr = String::from_utf8_lossy(&env_low.stderr);
+    assert!(
+        env_low_stderr.contains("PRIORART_CHECK_MIN_SHARED must be at least 2"),
+        "{env_low_stderr}"
+    );
 }
