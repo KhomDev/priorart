@@ -2805,10 +2805,8 @@ mod tests {
 
     #[test]
     fn find_one_and_collect_saved_pages_propagate_non_not_found_errors() {
-        let file = std::env::temp_dir().join(format!(
-            "priorart-not-a-dir-{}.txt",
-            std::process::id()
-        ));
+        let file =
+            std::env::temp_dir().join(format!("priorart-not-a-dir-{}.txt", std::process::id()));
         fs::write(&file, "x").unwrap();
         let mut notes = Vec::new();
         assert!(find_one(&file, &["scope.md"], &mut notes).is_err());
@@ -2819,8 +2817,16 @@ mod tests {
     #[test]
     fn page_of_quote_maps_quote_on_first_page_when_later_pages_exist() {
         let lines = vec![
-            Line { text: "alpha beta".into(), page: 1, attached: false },
-            Line { text: "gamma delta".into(), page: 2, attached: false },
+            Line {
+                text: "alpha beta".into(),
+                page: 1,
+                attached: false,
+            },
+            Line {
+                text: "gamma delta".into(),
+                page: 2,
+                attached: false,
+            },
         ];
         assert_eq!(page_of_quote(&lines, "alpha beta"), Some(1));
         assert_eq!(page_of_quote(&lines, "gamma delta"), Some(2));
@@ -2829,9 +2835,21 @@ mod tests {
     #[test]
     fn program_sections_keeps_level_two_heading_under_level_one_scope() {
         let lines = vec![
-            Line { text: "# Scope".into(), page: 1, attached: false },
-            Line { text: "## Notes".into(), page: 1, attached: false },
-            Line { text: "body line".into(), page: 1, attached: false },
+            Line {
+                text: "# Scope".into(),
+                page: 1,
+                attached: false,
+            },
+            Line {
+                text: "## Notes".into(),
+                page: 1,
+                attached: false,
+            },
+            Line {
+                text: "body line".into(),
+                page: 1,
+                attached: false,
+            },
         ];
         let secs = program_sections(&lines);
         assert_eq!(

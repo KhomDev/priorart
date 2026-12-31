@@ -958,7 +958,11 @@ fn check_min_shared_flag_and_env_filter_matches_and_validate_input() {
         "1",
     ]);
     assert_ne!(bad.code, 0);
-    assert!(bad.stderr.contains("--min-shared must be at least 2"), "{}", bad.stderr);
+    assert!(
+        bad.stderr.contains("--min-shared must be at least 2"),
+        "{}",
+        bad.stderr
+    );
 
     let bad_env = std::process::Command::new(env!("CARGO_BIN_EXE_priorart"))
         .args([
@@ -972,5 +976,8 @@ fn check_min_shared_flag_and_env_filter_matches_and_validate_input() {
         .expect("run priorart");
     assert_ne!(bad_env.status.code(), Some(0));
     let bad_stderr = String::from_utf8_lossy(&bad_env.stderr);
-    assert!(bad_stderr.contains("PRIORART_CHECK_MIN_SHARED"), "{bad_stderr}");
+    assert!(
+        bad_stderr.contains("PRIORART_CHECK_MIN_SHARED"),
+        "{bad_stderr}"
+    );
 }

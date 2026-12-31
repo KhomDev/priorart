@@ -1459,7 +1459,10 @@ mod tests {
         );
 
         let filtered = rank_with_profile_min_shared(&items, &profile, 5, 4);
-        let ids: Vec<&str> = filtered.iter().map(|r| items[r.index].id.as_str()).collect();
+        let ids: Vec<&str> = filtered
+            .iter()
+            .map(|r| items[r.index].id.as_str())
+            .collect();
         assert_eq!(ids.len(), 2, "{ids:?}");
         assert!(ids.contains(&"four-with-path"));
         assert!(ids.contains(&"four-symbols"));

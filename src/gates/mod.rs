@@ -1046,6 +1046,9 @@ mod tests {
         assert!(named_targets("/").is_empty());
         assert!(named_targets("plain words only").is_empty());
         assert_eq!(named_targets("Vault.sol"), vec!["Vault.sol".to_string()]);
-        assert_eq!(named_targets("src/Vault.sol"), vec!["src/Vault.sol".to_string()]);
+        assert_eq!(
+            named_targets("src/Vault.sol"),
+            vec!["src/Vault.sol".to_string()]
+        );
     }
 }
