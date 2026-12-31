@@ -167,3 +167,61 @@ python eval/dupbench/build_manifest.py   # writes manifest.json, labels.json, ca
 python eval/dupbench/fetch.py --check    # offline
 python eval/dupbench/build_manifest.py --check
 ```
+
+### Reproducing `weights/v1.json` and `weights/alarm-v1.json` (DEV only)
+
+`weights/v1.json` (`train` 631/1,163 = 54.26%, `validation` 990/1,392 = 71.12%,
+83 contests used) and `weights/alarm-v1.json` (bin 16 tail 149/162 = 91.98%)
+were generated on Windows from `clone_codebases.py` checkouts with two specific
+checkout properties:
+
+1. **Empty submodule directories:** `clone_codebases.py` does not run
+   `git submodule update --init`. Every gitlink (mode `160000`) stays an empty
+   directory so `git ls-files --deleted` is empty while `priorart anchors index`
+   indexes zero submodule files (including for `2024-02-tapioca` and
+   `2024-07-optimism`, whose upstream submodules are unreachable).
+2. **`2024-05-olas` excluded on Windows:** Out of the 89 reachable DEV
+   codebases, `2024-05-olas` is the only repository containing a Windows
+   reserved DOS device name in a tracked path
+   (`tokenomics/abis/aux/GovernorOLAS.json` and
+   `tokenomics/abis/aux/Vault.json`). On Windows, `git checkout` fails to
+   materialize those files and `build_ranker_data.py` skips `2024-05-olas` as
+   `checkout-incomplete`; on POSIX hosts `git checkout` succeeds unless
+   `2024-05-olas` is excluded.
+
+Use `prepare_dev_repro_sources.py` to construct the matching empty-submodule
+DEV checkout tree locally from already-cloned repositories (never touches
+`FINAL`), then run the committed build, train, and calibration scripts:
+
+```bash
+python eval/dupbench/prepare_dev_repro_sources.py \
+  --source-dir target/dupbench-sources \
+  --out target/dupbench-sources-v1-repro
+python eval/dupbench/build_ranker_data.py \
+  --split all \
+  --bin target/release/priorart \
+  --labels-dir <path-to-dupbench-labels> \
+  --source-dir target/dupbench-sources-v1-repro \
+  --out target/ranker-data-v1-repro
+python eval/dupbench/train_ranker.py \
+  --dataset target/ranker-data-v1-repro/dataset.jsonl \
+  --out target/ranker-data-v1-repro/v1.json
+python eval/dupbench/calibrate_alarm.py \
+  --dataset target/ranker-data-v1-repro/dataset.jsonl \
+  --weights target/ranker-data-v1-repro/v1.json \
+  --out target/ranker-data-v1-repro/alarm-v1.json
+```
+
+### Known pin flaws (documented, not repinned)
+
+Two `train` contests have truncated label-page pins in `cache.lock.json` (only
+the first `N` issues were fetched when the pin was created, not the full live
+issue list):
+
+- `2023-12-autonolas`: 100 pinned issues vs 460 live issues (in `train_contests`
+  in `weights/v1.json`).
+- `2023-10-brahma`: 400 pinned issues vs 481 live issues (present in train query
+  denominators, 0 pair rows).
+
+These pins are intentionally **not** repinned so `weights/v1.json` and
+`cache.lock.json` remain reproducible against the frozen DEV split.
